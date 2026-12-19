@@ -1,6 +1,6 @@
 [package]
 name = "skyplan"
-version = "1.3.2"
+version = "1.3.3"
 description = "Skyplan: pianificazione dei voli col drone"
 authors = ["Cesa028"]
 license = "MIT"

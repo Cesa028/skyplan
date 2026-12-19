@@ -31,7 +31,8 @@ export function expandProvince(query: string): string {
 }
 
 /** Tipi di OpenStreetMap che non sono "luoghi" da scegliere (strade, fossi e canali, confini, terreni...). */
-const SKIP_KEYS = new Set(['highway', 'landuse', 'boundary', 'railway', 'power', 'building', 'waterway', 'man_made', 'barrier', 'public_transport', 'route'])
+// Gli edifici con un nome restano: molti monumenti (es. l'Arco d'Augusto di Rimini) sono segnati così
+const SKIP_KEYS = new Set(['highway', 'landuse', 'boundary', 'railway', 'power', 'waterway', 'man_made', 'barrier', 'public_transport', 'route'])
 
 const KIND: Record<string, string> = {
   restaurant: 'Ristorante', cafe: 'Bar', bar: 'Bar', pub: 'Pub', fast_food: 'Ristorazione', hotel: 'Hotel', guest_house: 'B&B',
@@ -40,12 +41,31 @@ const KIND: Record<string, string> = {
   aerodrome: 'Aeroporto', farm: 'Agriturismo', attraction: 'Attrazione', lake: 'Lago',
 }
 
+/** Città e paesi: con il nome esatto vanno sempre prima dei locali omonimi (es. "Roma" prima di "Hotel Roma"). */
+const SETTLEMENT = new Set(['city', 'town', 'village'])
+const settlements = new WeakSet<Place>()
+
 interface PhotonFeature {
   geometry?: { coordinates?: [number, number] }
   properties?: Record<string, string | undefined>
 }
 
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+/** Nome ridotto all'essenziale per i confronti: "Arco d'Augusto" e "arco di augusto" diventano uguali. */
+const STOP = new Set(['di', 'd', 'del', 'della', 'dello', 'dei', 'degli', 'delle', 'de', 'la', 'il', 'lo', 'l', 'le', 'i', 'gli'])
+export const nameKey = (s: string) =>
+  norm(s)
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w && !STOP.has(w))
+    .join(' ')
+
+/** Varianti con e senza apostrofo: "arco di augusto" ↔ "arco d'augusto" (OpenStreetMap usa l'una o l'altra). */
+export function queryVariants(q: string): string[] {
+  const elided = q.replace(/\b(d)i\s+(?=[aeiouàèéìòù])/gi, "$1'")
+  const full = q.replace(/\b(d)['’]\s*(?=[a-zàèéìòù])/gi, '$1i ')
+  return [...new Set([q, elided, full])].slice(0, 2)
+}
 
 /** Distanza approssimata in km (basta per riconoscere i doppioni vicini). */
 const km = (a: Place, b: Place) => Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 111 * Math.cos((a.lat * Math.PI) / 180))
@@ -73,9 +93,28 @@ export function photonToPlaces(json: unknown, query = ''): Place[] {
       .join(' · ')
     const place: Place = { id: placeId(lat, lon), name: p.name.slice(0, 120), region: region.slice(0, 200), lat, lon, favorite: false, note: '' }
     if (out.some((x) => x.id === place.id || (norm(x.name) === norm(place.name) && km(x, place) < 2))) continue
+    if (p.osm_key === 'place' && SETTLEMENT.has(p.osm_value ?? '')) settlements.add(place)
     out.push(place)
   }
-  return out.slice(0, 10)
+  return out
+}
+
+/**
+ * Ordine dei risultati: prima città e paesi con esattamente il nome cercato (contando "di" e "d'" uguali),
+ * poi gli altri con il nome esatto, tra questi prima quelli entro 60 km dal luogo attivo; per il resto l'ordine del servizio.
+ */
+export function rankPlaces(list: Place[], query: string, near?: { lat: number; lon: number }): Place[] {
+  const key = nameKey(query)
+  const score = (p: Place) => {
+    const exact = nameKey(p.name) === key ? 2 : 0
+    const close = near && km(p, { ...p, lat: near.lat, lon: near.lon }) < 60 ? 1 : 0
+    return exact ? exact + close + (settlements.has(p) ? 2 : 0) : 0
+  }
+  return list
+    .map((p, i) => ({ p, i, s: score(p) }))
+    .sort((a, b) => b.s - a.s || a.i - b.i)
+    .map((x) => x.p)
+    .slice(0, 10)
 }
 
 interface GeoResult {
@@ -105,12 +144,21 @@ async function openMeteo(query: string, signal?: AbortSignal): Promise<Place[]> 
 export async function searchPlaces(query: string, signal?: AbortSignal, near?: { lat: number; lon: number }): Promise<Place[]> {
   const q = expandProvince(query.trim())
   try {
-    const p = new URLSearchParams({ q, limit: '30' })
-    if (near) {
-      p.set('lat', near.lat.toFixed(2))
-      p.set('lon', near.lon.toFixed(2))
+    const ask = (text: string) => {
+      const p = new URLSearchParams({ q: text, limit: '30' })
+      if (near) {
+        p.set('lat', near.lat.toFixed(2))
+        p.set('lon', near.lon.toFixed(2))
+        p.set('zoom', '12')
+        p.set('location_bias_scale', '0.5')
+      }
+      return fetchJson(`https://photon.komoot.io/api/?${p}`, signal) as Promise<{ features?: PhotonFeature[] }>
     }
-    const found = photonToPlaces(await fetchJson(`https://photon.komoot.io/api/?${p}`, signal), q)
+    // Basta che risponda una delle due ricerche
+    const answers = await Promise.allSettled(queryVariants(q).map(ask))
+    if (answers.every((a) => a.status === 'rejected')) throw (answers[0] as PromiseRejectedResult).reason
+    const merged = { features: answers.flatMap((a) => (a.status === 'fulfilled' ? (a.value.features ?? []) : [])) }
+    const found = rankPlaces(photonToPlaces(merged, q), q, near)
     if (found.length) return found
   } catch (e) {
     if (signal?.aborted) throw e

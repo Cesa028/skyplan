@@ -103,3 +103,17 @@ describe('ricerca: niente doppioni', async () => {
     expect(places.map((p) => p.name)).toEqual(['Viserbella', 'Farmacia Viserbella'])
   })
 })
+
+describe('ricerca: apostrofi e vicinanza', async () => {
+  const { queryVariants, rankPlaces, nameKey } = await import('./api/geocoding')
+  it('prova anche la forma con l\'apostrofo', () => {
+    expect(queryVariants('arco di augusto')).toEqual(['arco di augusto', "arco d'augusto"])
+    expect(queryVariants("Arco d'Augusto")).toEqual(["Arco d'Augusto", 'Arco di Augusto'])
+    expect(nameKey("Arco d'Augusto")).toBe(nameKey('arco di augusto'))
+  })
+  it('a parità di nome mette prima il più vicino', () => {
+    const p = (name: string, lat: number, lon: number) => ({ id: `${lat},${lon}`, name, lat, lon, favorite: false, note: '' })
+    const r = rankPlaces([p('Arco di Augusto', 41.89, 12.48), p('Via Arco di Augusto', 42.9, 12.6), p("Arco d'Augusto", 44.06, 12.57)], 'arco di augusto', { lat: 44.06, lon: 12.57 })
+    expect(r.map((x) => x.lat)).toEqual([44.06, 41.89, 42.9])
+  })
+})
