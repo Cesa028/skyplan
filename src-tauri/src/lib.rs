@@ -1,6 +1,7 @@
 mod dflight;
 mod google;
 mod meteoam;
+mod notify;
 
 pub fn run() {
   tauri::Builder::default()
@@ -18,6 +19,7 @@ pub fn run() {
     // Si apre sempre a finestra intera (massimizzata)
     .setup(|app| {
       use tauri::Manager;
+      notify::set_app_id();
       if let Some(w) = app.get_webview_window("main") {
         let _ = w.maximize();
       }
@@ -37,6 +39,7 @@ pub fn run() {
       google::google_access_token,
       google::google_sign_out,
       meteoam::meteoam_forecast,
+      notify::schedule_reminder_notifications,
       dflight::open_dflight,
       dflight::dflight_saved_user,
       dflight::dflight_save_credentials,

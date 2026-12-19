@@ -4,6 +4,7 @@ import * as driveApi from '../lib/api/drive'
 import { getAuth } from '../lib/auth'
 import * as db from '../lib/db'
 import { SyncService, type SyncState } from '../lib/syncService'
+import { syncReminderNotifications } from '../lib/reminderNotify'
 import type { Place, Reminder, Settings, ThemeChoice } from '../lib/types'
 
 export interface Toast {
@@ -58,6 +59,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(db.DEFAULT_SETTINGS)
   const [places, setPlaces] = useState<Place[]>([])
   const [reminders, setReminders] = useState<Reminder[]>([])
+  // Notifiche di sistema il giorno prima di ogni scadenza (anche quelle arrivate da Google Drive)
+  useEffect(() => {
+    if (reminders.length) void syncReminderNotifications(reminders).catch(() => undefined)
+  }, [reminders])
   const [toasts, setToasts] = useState<Toast[]>([])
   const toastSeq = useRef(0)
   const [dataVersion, setDataVersion] = useState(0)

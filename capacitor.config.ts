@@ -8,6 +8,12 @@ const config: CapacitorConfig = {
   android: {
     allowMixedContent: false,
   },
+  plugins: {
+    LocalNotifications: {
+      smallIcon: 'ic_stat_skyplan',
+      iconColor: '#38bdf8',
+    },
+  },
 }
 
 export default config

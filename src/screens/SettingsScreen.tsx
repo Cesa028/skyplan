@@ -11,7 +11,7 @@ import { todayYmd } from '../lib/time'
 import type { SpeedUnit, ThemeChoice, Thresholds } from '../lib/types'
 import { kmhToUnit, unitLabel, unitToKmh } from '../lib/units'
 
-export const APP_VERSION = '1.0.0'
+export const APP_VERSION = '1.1.0'
 
 export function SettingsScreen() {
   return (

@@ -4,6 +4,8 @@ import { Banner, Card, Field, LargeTitle, cx, inputCls } from '../components/ui'
 import { useApp } from '../hooks/useApp'
 import { REMINDER_LABELS, WARN_DAYS, reminderStatus, type ReminderState } from '../lib/reminders'
 import { todayYmd } from '../lib/time'
+import { isLimited } from '../lib/webLimits'
+import { NOTIFY_HOUR, syncReminderNotifications } from '../lib/reminderNotify'
 import type { Reminder, ReminderKind } from '../lib/types'
 
 const ICONS: Record<ReminderKind, typeof ShieldCheck> = { insurance: ShieldCheck, dflight: BadgeCheck, license: FileBadge }
@@ -21,8 +23,8 @@ export function RemindersScreen() {
     <div className="flex flex-col gap-4">
       <LargeTitle>Promemoria</LargeTitle>
       <Banner tone="info">
-        Skyplan ti avvisa <strong>dentro l'app</strong> quando mancano {WARN_DAYS} giorni o meno a una scadenza. Non invia notifiche e i dati
-        restano sul dispositivo.
+        Skyplan ti avvisa dentro l'app quando mancano {WARN_DAYS} giorni o meno a una scadenza
+        {isLimited ? '.' : <>, e ti manda una <strong>notifica il giorno prima</strong> alle {NOTIFY_HOUR}, anche ad app chiusa.</>}
       </Banner>
       {reminders.map((r) => (
         <ReminderCard key={r.kind} reminder={r} />
@@ -32,7 +34,7 @@ export function RemindersScreen() {
 }
 
 function ReminderCard({ reminder }: { reminder: Reminder }) {
-  const { updateReminder, toast } = useApp()
+  const { updateReminder, toast, reminders } = useApp()
   const [expiry, setExpiry] = useState(reminder.expiry)
   const [note, setNote] = useState(reminder.note)
   useEffect(() => {
@@ -50,6 +52,8 @@ function ReminderCard({ reminder }: { reminder: Reminder }) {
     try {
       await updateReminder(next)
       toast('Promemoria salvato')
+      // Alla prima scadenza impostata chiede il permesso per le notifiche (Android)
+      if (next.expiry) void syncReminderNotifications(reminders.map((x) => (x.kind === next.kind ? next : x)), true).catch(() => undefined)
     } catch {
       toast('Non sono riuscito a salvare. Riprova.', { tone: 'error' })
     }
