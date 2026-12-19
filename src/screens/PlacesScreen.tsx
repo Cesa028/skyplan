@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, CloudSun, Flag, MapPin, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { CheckCircle2, CloudSun, Flag, MapPin, Pencil, Plus, Search, Trash2, Undo2 } from 'lucide-react'
 import { PlaceSheet } from '../components/PlaceSheet'
 import { Button, Card, EmptyState, Field, IconButton, LargeTitle, Segmented, Sheet, cx, inputCls } from '../components/ui'
 import { useApp } from '../hooks/useApp'
@@ -57,6 +57,11 @@ export function PlacesScreen({ navigate }: { navigate: (to: string) => void }) {
   const markVisited = async (p: Place) => {
     await upsertPlace({ ...p, list: 'visited', visitedOn: todayYmd() })
     toast(`${p.name} segnato come visitato`, { action: { label: 'Annulla', run: () => void upsertPlace(p) } })
+  }
+
+  const backToWish = async (p: Place) => {
+    await upsertPlace({ ...p, list: 'wish', visitedOn: undefined })
+    toast(`${p.name} rimesso tra i luoghi da visitare`, { action: { label: 'Annulla', run: () => void upsertPlace(p) } })
   }
 
   const remove = async (p: Place) => {
@@ -139,8 +144,10 @@ export function PlacesScreen({ navigate }: { navigate: (to: string) => void }) {
                 </button>
                 <IconButton icon={CloudSun} label={`Meteo di ${p.name}`} onClick={() => void openWeather(p)} />
                 <IconButton icon={Pencil} label={`Modifica ${p.name}`} onClick={() => setEditing(p)} className="max-sm:hidden" />
-                {tab === 'wish' && (
+                {tab === 'wish' ? (
                   <IconButton icon={CheckCircle2} label={`Segna ${p.name} come visitato`} onClick={() => void markVisited(p)} className="!text-ok" />
+                ) : (
+                  <IconButton icon={Undo2} label={`Rimetti ${p.name} tra i luoghi da visitare`} onClick={() => void backToWish(p)} />
                 )}
               </li>
             ))}

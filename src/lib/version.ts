@@ -1,2 +1,2 @@
 /** Versione dell'app (uguale a package.json, tauri.conf.json, Cargo.toml, build.gradle e installer). */
-export const APP_VERSION = '1.4.0'
+export const APP_VERSION = '1.4.1'
