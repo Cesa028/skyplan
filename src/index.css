@@ -240,3 +240,17 @@ dialog.sheet[open] > .sheet-panel {
     scroll-behavior: auto !important;
   }
 }
+
+/* Titolo di schermata fisso in alto: vetro sfocato sotto, contenuto che scorre dietro */
+.sticky-title {
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sticky-title {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
