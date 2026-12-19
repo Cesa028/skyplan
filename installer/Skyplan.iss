@@ -55,6 +55,8 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; AppUserModelID: 
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
+; Aggiorna la cache delle icone di Windows (barra delle applicazioni e menu Start mostrano subito l'icona nuova)
+Filename: "{sys}\ie4uinit.exe"; Parameters: "-show"; Flags: runhidden waituntilterminated
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 ; Aggiornamento dall'app: installazione silenziosa con /RELAUNCH=1, poi riapre Skyplan
 Filename: "{app}\{#AppExe}"; Flags: nowait; Check: Relaunch
