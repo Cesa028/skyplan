@@ -4,6 +4,7 @@
  * se è avvenuta dopo l'ultima modifica dell'elemento.
  */
 import type { Flight, Place, Reminder, Settings, SyncedStore, Thresholds, Tombstone } from './types'
+import { cleanFlight, cleanList, cleanPlace, cleanReminder, cleanSharedSettings, cleanTombstone } from './validate'
 
 export const SYNC_FILE_NAME = 'skyplan-sync.json'
 
@@ -87,20 +88,21 @@ export function mergeDocs(local: SyncDoc, remote: SyncDoc, now = Date.now()): Sy
   }
 }
 
-/** Controlla che un JSON scaricato sia davvero un file di Skyplan e lo normalizza. */
+/** Controlla che un JSON scaricato sia davvero un file di Skyplan e lo normalizza: tiene solo dati validi. */
 export function parseSyncDoc(json: unknown): SyncDoc {
   const d = json as Partial<SyncDoc> | null
-  if (!d || d.app !== 'skyplan' || typeof d !== 'object') throw new Error('Il file di sincronizzazione non è di Skyplan.')
-  const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
+  if (!d || typeof d !== 'object' || d.app !== 'skyplan') throw new Error('Il file di sincronizzazione non è di Skyplan.')
+  const shared = cleanSharedSettings(d.settings)
+  const settingsStamp = typeof d.settings?.updatedAt === 'number' && Number.isFinite(d.settings.updatedAt) ? d.settings.updatedAt : 0
   return {
     app: 'skyplan',
     version: 2,
-    savedAt: typeof d.savedAt === 'number' ? d.savedAt : 0,
-    settings: d.settings && typeof d.settings === 'object' ? d.settings : null,
-    places: arr<Place>(d.places).filter((p) => typeof p?.id === 'string'),
-    flights: arr<Flight>(d.flights).filter((f) => typeof f?.id === 'string'),
-    reminders: arr<Reminder>(d.reminders).filter((r) => typeof r?.kind === 'string'),
-    tombstones: arr<Tombstone>(d.tombstones).filter((t) => typeof t?.key === 'string'),
+    savedAt: typeof d.savedAt === 'number' && Number.isFinite(d.savedAt) ? d.savedAt : 0,
+    settings: shared ? { ...shared, updatedAt: settingsStamp } : null,
+    places: cleanList(d.places, cleanPlace),
+    flights: cleanList(d.flights, cleanFlight),
+    reminders: cleanList(d.reminders, cleanReminder),
+    tombstones: cleanList(d.tombstones, cleanTombstone),
   }
 }
 

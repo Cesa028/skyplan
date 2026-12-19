@@ -23,5 +23,13 @@ pub async fn meteoam_forecast(lat: f64, lon: f64) -> Result<String, String> {
   if !res.status().is_success() {
     return Err(format!("Servizio Meteo AM: errore {}", res.status().as_u16()));
   }
-  res.text().await.map_err(|_| "Risposta del Servizio Meteo AM non leggibile".to_string())
+  const MAX: usize = 2 * 1024 * 1024;
+  if res.content_length().is_some_and(|n| n as usize > MAX) {
+    return Err("Risposta del Servizio Meteo AM troppo grande".into());
+  }
+  let body = res.bytes().await.map_err(|_| "Risposta del Servizio Meteo AM non leggibile".to_string())?;
+  if body.len() > MAX {
+    return Err("Risposta del Servizio Meteo AM troppo grande".into());
+  }
+  String::from_utf8(body.to_vec()).map_err(|_| "Risposta del Servizio Meteo AM non leggibile".to_string())
 }

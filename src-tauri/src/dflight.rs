@@ -1,13 +1,15 @@
-//! Finestra con la mappa D-Flight dentro Skyplan.
-//! L'accesso lo fa l'utente sul sito di D-Flight, una volta sola: la sessione resta salvata come in un normale browser.
-//! Skyplan non conosce né salva nome utente e password. La finestra non ha accesso ai comandi dell'app (nessuna capability).
+//! Finestra con la mappa D-Flight dentro Skyplan, con accesso automatico facoltativo.
 //!
-//! D-Flight tiene la sessione solo in memoria (nessun cookie di accesso salvato): per questo chiudere la finestra
-//! la nasconde soltanto, e l'accesso resta valido finché Skyplan è aperta. Inoltre Windows (WebView2, come Edge)
-//! può proporre di salvare la password nel proprio archivio e compilarla alla volta successiva.
+//! - Nome utente e password, se l'utente li salva, stanno solo in Gestione credenziali di Windows (cifrati dal sistema).
+//! - Al codice web di Skyplan torna solo il nome utente; la password va soltanto alle pagine di d-flight.it.
+//! - Lo script di accesso viene inserito solo dopo che una pagina di d-flight.it ha finito di caricarsi:
+//!   altri siti aperti nella stessa finestra (es. SPID) non lo ricevono.
+//! - La finestra non ha accesso ai comandi dell'app (nessuna capability) e apre solo pagine https.
+//! - D-Flight tiene la sessione solo in memoria: chiudere la finestra la nasconde, così l'accesso resta valido.
 
 use serde::{Deserialize, Serialize};
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::webview::PageLoadEvent;
 
 const URL: &str = "https://www.d-flight.it/web-app/";
 const LABEL: &str = "dflight";
@@ -47,6 +49,9 @@ pub fn dflight_save_credentials(app: tauri::AppHandle, user: String, password: S
   if user.is_empty() || password.is_empty() {
     return Err("Inserisci nome utente e password.".into());
   }
+  if user.chars().count() > 200 || password.chars().count() > 200 {
+    return Err("Nome utente o password troppo lunghi.".into());
+  }
   let json = serde_json::to_string(&Saved { u: user, p: password }).map_err(|e| e.to_string())?;
   entry()?.set_password(&json).map_err(|e| format!("Non sono riuscito a salvare in Gestione credenziali: {e}"))?;
   drop_window(&app);
@@ -71,6 +76,8 @@ fn autologin_script(s: &Saved) -> String {
   let p = serde_json::to_string(&s.p).unwrap_or_default();
   format!(
     r#"(function () {{
+  if (window.__skAuto) return;
+  window.__skAuto = 1;
   if (window.top !== window || !/(^|\.)d-flight\.it$/.test(location.hostname)) return;
   var U = {u}, P = {p};
   var KEY = 'skyplan_autologin_tries', LAST = 0;
@@ -119,11 +126,16 @@ fn autologin_script(s: &Saved) -> String {
 
 fn build(app: &tauri::AppHandle, visible: bool) -> Result<tauri::WebviewWindow, String> {
   let url = URL.parse().map_err(|_| "Indirizzo non valido".to_string())?;
-  let mut builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(url));
-  if let Some(saved) = load() {
-    builder = builder.initialization_script(autologin_script(&saved));
-  }
-  let win = builder
+  let script = load().map(|saved| autologin_script(&saved));
+  let win = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(url))
+    // Lo script di accesso (con le credenziali) va solo alle pagine di d-flight.it, a caricamento finito
+    .on_page_load(move |webview, payload| {
+      if let (Some(js), PageLoadEvent::Finished) = (script.as_ref(), payload.event()) {
+        if is_dflight(payload.url()) {
+          let _ = webview.eval(js);
+        }
+      }
+    })
     .title("D-Flight — mappa zone UAS")
     .inner_size(1100.0, 800.0)
     .min_inner_size(380.0, 560.0)
@@ -144,8 +156,6 @@ fn build(app: &tauri::AppHandle, visible: bool) -> Result<tauri::WebviewWindow, 
     }
   });
 
-  #[cfg(windows)]
-  enable_autofill(&win);
   Ok(win)
 }
 
@@ -185,19 +195,7 @@ pub fn prewarm(app: tauri::AppHandle) {
   });
 }
 
-/// Chiede a WebView2 di offrire il salvataggio e la compilazione automatica di password e moduli.
-#[cfg(windows)]
-fn enable_autofill(win: &tauri::WebviewWindow) {
-  let _ = win.with_webview(|wv| unsafe {
-    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings4;
-    use windows_core::Interface;
-    if let Ok(core) = wv.controller().CoreWebView2() {
-      if let Ok(settings) = core.Settings() {
-        if let Ok(s4) = settings.cast::<ICoreWebView2Settings4>() {
-          let _ = s4.SetIsPasswordAutosaveEnabled(true);
-          let _ = s4.SetIsGeneralAutofillEnabled(true);
-        }
-      }
-    }
-  });
+/// Vero solo per pagine https di d-flight.it (o suoi sottodomini).
+fn is_dflight(u: &url::Url) -> bool {
+  u.scheme() == "https" && u.host_str().is_some_and(|h| h == "d-flight.it" || h.ends_with(".d-flight.it"))
 }

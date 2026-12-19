@@ -133,9 +133,10 @@ fn wait_for_code(server: tiny_http::Server, state: String) -> Result<String, Str
             continue;
         }
         let html = tiny_http::Header::from_bytes("Content-Type", "text/html; charset=utf-8").unwrap();
+        // Richiesta che non viene da questo accesso (altro programma o pagina): ignorata, si continua ad aspettare Google
         if params.get("state") != Some(&state) {
-            let _ = req.respond(tiny_http::Response::from_string(PAGE_FAIL).with_header(html));
-            return Err("Risposta di Google non valida (controllo di sicurezza fallito). Riprova.".into());
+            let _ = req.respond(tiny_http::Response::from_string(PAGE_FAIL).with_status_code(400).with_header(html));
+            continue;
         }
         if let Some(err) = params.get("error") {
             let _ = req.respond(tiny_http::Response::from_string(PAGE_FAIL).with_header(html));

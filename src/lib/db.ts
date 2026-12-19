@@ -7,6 +7,7 @@ import { DEFAULT_THRESHOLDS } from './evaluate'
 import { REMINDER_KINDS } from './reminders'
 import { tombstoneKey, type SyncDoc } from './sync'
 import type { Flight, Place, Reminder, ReminderKind, Settings, SyncedStore, Tombstone } from './types'
+import { cleanFlight, cleanList, cleanPlace, cleanReminder, cleanSharedSettings } from './validate'
 
 export interface CacheEntry<T = unknown> {
   key: string
@@ -258,13 +259,21 @@ export async function exportAll(): Promise<Backup> {
 
 export async function importAll(b: Backup): Promise<void> {
   if (b?.app !== 'skyplan' || !Array.isArray(b.flights)) throw new Error('Il file non è un backup di Skyplan.')
+  // Solo dati validi; le impostazioni locali (blocco dell'app, luogo attivo...) non vengono toccate da un file
+  const shared = cleanSharedSettings(b.settings)
+  const places = cleanList(b.places, cleanPlace)
+  const flights = cleanList(b.flights, cleanFlight)
+  const reminders = cleanList(b.reminders, cleanReminder)
   const d = await db()
   const now = Date.now()
   const tx = d.transaction(['settings', 'places', 'flights', 'reminders'], 'readwrite')
-  if (b.settings) await tx.objectStore('settings').put({ ...DEFAULT_SETTINGS, ...b.settings, updatedAt: now }, SETTINGS_KEY)
-  for (const p of b.places ?? []) await tx.objectStore('places').put({ ...p, updatedAt: now })
-  for (const f of b.flights) await tx.objectStore('flights').put({ ...f, updatedAt: now })
-  for (const r of b.reminders ?? []) await tx.objectStore('reminders').put({ ...r, updatedAt: now })
+  if (shared) {
+    const local = (await tx.objectStore('settings').get(SETTINGS_KEY)) ?? DEFAULT_SETTINGS
+    await tx.objectStore('settings').put({ ...local, ...shared, updatedAt: now }, SETTINGS_KEY)
+  }
+  for (const p of places) await tx.objectStore('places').put({ ...p, updatedAt: now })
+  for (const f of flights) await tx.objectStore('flights').put({ ...f, updatedAt: now })
+  for (const r of reminders) await tx.objectStore('reminders').put({ ...r, updatedAt: now })
   await tx.done
   changed()
 }

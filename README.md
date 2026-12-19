@@ -154,7 +154,7 @@ Non ci sono analytics, cookie o font esterni (si usano i font di sistema).
 - Senza accesso Google, i dati vivono solo sul dispositivo: esporta ogni tanto un backup (Impostazioni → I tuoi dati).
 - La sincronizzazione unisce per elemento: se modifichi lo stesso volo su due dispositivi senza rete, resta la modifica più recente.
 - Nel browser (`npm run dev`) accesso Google e blocco con impronta non ci sono: esistono solo nelle app.
-- **Mappa D-Flight (Windows)**: il pulsante dell'avviso sullo spazio aereo apre D-Flight in una finestra di Skyplan (`src-tauri/src/dflight.rs`). D-Flight tiene il login solo in memoria, quindi chiudere la finestra la nasconde soltanto. In Impostazioni → Accesso D-Flight puoi salvare nome utente e password in Gestione credenziali di Windows (mai in un file, mai sincronizzati): all'apertura Skyplan compila il login, al massimo 2 tentativi per finestra. La finestra non ha accesso ai comandi dell'app. Su Android è lo stesso: finestra interna (`DflightActivity`) con lo stesso script di login e credenziali cifrate nel Keystore (`DflightStore`, plugin `DflightPlugin`); la schermata resta in memoria finché l'app è viva. Nel browser si apre il sito.
+- **Mappa D-Flight (Windows)**: il pulsante dell'avviso sullo spazio aereo apre D-Flight in una finestra di Skyplan (`src-tauri/src/dflight.rs`). D-Flight tiene il login solo in memoria, quindi chiudere la finestra la nasconde soltanto. In Impostazioni → Accesso D-Flight puoi salvare nome utente e password in Gestione credenziali di Windows (mai in un file, mai sincronizzati): all'apertura Skyplan compila il login, al massimo 2 tentativi per finestra. Lo script con le credenziali viene inserito solo nelle pagine https di `d-flight.it`, mai in altri siti aperti nella stessa finestra. La finestra non ha accesso ai comandi dell'app. Su Android è lo stesso: finestra interna (`DflightActivity`) con lo stesso script di login e credenziali cifrate nel Keystore (`DflightStore`, plugin `DflightPlugin`); la schermata resta in memoria finché l'app è viva. Nel browser si apre il sito.
 - **Versione web con funzioni limitate** (`src/lib/webLimits.ts`): solo previsioni di oggi e domani; logbook e promemoria sono bloccati e un pulsante "Installa l'app" porta alla pagina Releases. Le app Windows e Android hanno tutto sbloccato.
 - Lo spazio aereo **non** viene valutato in alcun modo.
 
@@ -204,3 +204,14 @@ scripts/make-icons.mjs   genera le icone (PNG, Android, .ico) senza dipendenze
 ## Licenza
 
 MIT © 2026 Cesa028. Componenti e dati di terze parti: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+## Sicurezza
+
+- Nessun segreto nel repository: gli ID client Google stanno in `.env` (escluso), la chiave di firma Android fuori dal progetto.
+- Accesso Google su Windows con PKCE e server locale solo su 127.0.0.1; il token di rinnovo resta in Gestione credenziali.
+- Dati che arrivano da fuori (backup, file su Drive, CSV) controllati campo per campo prima di salvarli; un backup non può cambiare il blocco dell'app.
+- Esportazione CSV protetta dalle formule di Excel (celle che iniziano con `=`, `+`, `-`, `@`).
+- App Windows con politica di sicurezza dei contenuti (CSP); il sito web ne ha una nel `<head>` (`npm run build:pages`).
+- App Android senza traffico in chiaro (`usesCleartextTraffic=false`) e senza backup automatico.
+
+Per segnalare un problema di sicurezza apri una issue senza dettagli sensibili, o scrivi in privato all'autore tramite GitHub.

@@ -16,7 +16,15 @@ export const CSV_COLUMNS = [
   'note',
 ] as const
 
-const escapeCell = (v: string): string => (/[";\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
+/** Una cella che inizia con = + - @ (o tab/a capo) verrebbe eseguita da Excel come formula: si antepone un apostrofo. */
+const FORMULA = /^[=+\-@\t\r]/
+const defuse = (v: string): string => (FORMULA.test(v) ? `'${v}` : v)
+/** All'importazione si toglie l'apostrofo aggiunto all'esportazione. */
+const restore = (v: string): string => (v.startsWith("'") && FORMULA.test(v.slice(1)) ? v.slice(1) : v)
+const escapeCell = (raw: string): string => {
+  const v = defuse(raw)
+  return /[";\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+}
 const num = (v: number | null): string => (v === null ? '' : String(v))
 
 export function flightsToCsv(flights: Flight[]): string {
@@ -109,7 +117,7 @@ export function csvToFlights(text: string, newId: () => string): ImportResult {
   }
   rows.slice(1).forEach((r, idx) => {
     const line = idx + 2
-    const get = (name: (typeof CSV_COLUMNS)[number]) => (col(name) >= 0 ? (r[col(name)] ?? '').trim() : '')
+    const get = (name: (typeof CSV_COLUMNS)[number]) => (col(name) >= 0 ? restore((r[col(name)] ?? '').trim()) : '')
     const date = get('data')
     if (!isValidYmd(date)) return result.errors.push({ line, message: `data non valida ("${date}"), serve AAAA-MM-GG` })
     const duration = optionalNumber(get('durata_min'))

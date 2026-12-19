@@ -3006,8 +3006,6 @@ dependencies = [
  "tiny_http",
  "tokio",
  "url",
- "webview2-com",
- "windows-core",
 ]
 
 [[package]]

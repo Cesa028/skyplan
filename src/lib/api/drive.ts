@@ -10,26 +10,6 @@ const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files'
 export class DriveAuthError extends Error {}
 export class DriveNotFoundError extends Error {}
 
-/** Dettagli utili a capire un 401 (nessun segreto: solo permessi e scadenza del token, come li riporta Google). */
-async function describeToken(token: string, res: Response): Promise<string> {
-  const parts: string[] = []
-  try {
-    const body = (await res.clone().json()) as { error?: { message?: string; status?: string } }
-    if (body.error) parts.push(`${body.error.status ?? ''} ${body.error.message ?? ''}`.trim())
-  } catch {
-    /* corpo non leggibile */
-  }
-  try {
-    const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(token)}`)
-    const t = (await r.json()) as { scope?: string; expires_in?: string; error_description?: string; aud?: string }
-    if (t.error_description) parts.push(`token: ${t.error_description}`)
-    else parts.push(`permessi: ${(t.scope ?? '').replace(/https:\/\/www\.googleapis\.com\/auth\//g, '')}; scade tra ${t.expires_in}s; client ${(t.aud ?? '').slice(0, 12)}`)
-  } catch {
-    /* tokeninfo non raggiungibile */
-  }
-  return parts.join(' | ')
-}
-
 async function call(token: string, url: string, init: RequestInit = {}): Promise<Response> {
   let res: Response
   try {
@@ -37,7 +17,7 @@ async function call(token: string, url: string, init: RequestInit = {}): Promise
   } catch {
     throw new Error('Impossibile raggiungere Google Drive. Controlla la connessione.')
   }
-  if (res.status === 401) throw new DriveAuthError(`Google Drive ha rifiutato il token (401). ${await describeToken(token, res)}`.trim())
+  if (res.status === 401) throw new DriveAuthError('Google Drive ha rifiutato il token (401).')
   if (res.status === 404) throw new DriveNotFoundError('File di sincronizzazione non trovato su Drive.')
   if (res.status === 403) throw new Error('Google Drive ha rifiutato la richiesta (permesso mancante o limite raggiunto).')
   if (!res.ok) throw new Error(`Google Drive ha risposto con un errore (codice ${res.status}).`)
