@@ -175,12 +175,23 @@ export function FlightSheet({
             listed.length === 0
               ? 'Aggiungi i posti in Luoghi (Visitati o Da visitare) per collegarli ai voli'
               : linked?.list === 'wish'
-                ? 'Salvando il volo, questo luogo passa tra i visitati'
-                : undefined
+                ? 'Salvando il volo, questo luogo passa tra i visitati con la data del volo'
+                : linked?.visitedOn && linked.visitedOn !== d.date
+                  ? `In Luoghi la visita è del ${linked.visitedOn.split('-').reverse().join('/')}`
+                  : undefined
           }
         >
           {(p) => (
-            <select {...p} value={d.placeId} onChange={(e) => set('placeId', e.target.value)}>
+            <select
+              {...p}
+              value={d.placeId}
+              onChange={(e) => {
+                const id = e.target.value
+                // Un luogo visitato porta con sé la data della visita: il volo è di quel giorno
+                const visit = listed.find((x) => x.id === id)?.visitedOn
+                setD((x) => ({ ...x, placeId: id, ...(visit && isValidYmd(visit) ? { date: visit } : {}) }))
+              }}
+            >
               <option value="">Non indicato</option>
               {visited.length > 0 && (
                 <optgroup label="Visitati">

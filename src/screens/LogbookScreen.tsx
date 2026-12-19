@@ -54,10 +54,15 @@ export function LogbookScreen() {
       setSheetOpen(false)
       await reload()
       // Un volo in un luogo "da visitare" lo sposta tra i visitati, con la data del volo
+      // e la data della visita del luogo segue quella del volo
       const p = places.find((x) => x.id === f.placeId)
       if (p?.list === 'wish') {
         await upsertPlace({ ...p, list: 'visited', visitedOn: f.date })
         toast(`Volo salvato. ${p.name} ora è tra i luoghi visitati`)
+      } else if (p?.list === 'visited' && p.visitedOn !== f.date && !(flights ?? []).some((x) => x.id !== f.id && x.placeId === p.id)) {
+        // Solo se è l'unico volo lì: con più voli la data della visita resta quella scelta in Luoghi
+        await upsertPlace({ ...p, visitedOn: f.date })
+        toast(`Volo salvato. Visita a ${p.name} aggiornata al ${f.date.split('-').reverse().join('/')}`)
       } else toast(editing ? 'Volo aggiornato' : 'Volo aggiunto al logbook')
     } catch {
       toast('Non sono riuscito a salvare il volo. Riprova.', { tone: 'error' })
