@@ -1,13 +1,41 @@
-import { Download, Lock, type LucideIcon } from 'lucide-react'
-import { Banner, Button, Card, LargeTitle } from './ui'
-import { DOWNLOAD_URL } from '../lib/webLimits'
+import { useState } from 'react'
+import { Download, Lock, Monitor, Smartphone, type LucideIcon } from 'lucide-react'
+import { Banner, Button, Card, LargeTitle, Sheet } from './ui'
+import { DOWNLOAD_URLS, visitorDevice } from '../lib/webLimits'
 import { openExternal } from '../lib/external'
 
+/**
+ * Scarica l'app giusta: da PC Windows l'installer per Windows, da Android l'APK.
+ * Da altri dispositivi (Mac, iPhone, Linux) chiede quale versione si vuole.
+ */
 export function InstallButton({ size = 'md' }: { size?: 'sm' | 'md' }) {
+  const [choose, setChoose] = useState(false)
+  const download = () => {
+    const device = visitorDevice()
+    if (device === 'other') setChoose(true)
+    else void openExternal(DOWNLOAD_URLS[device])
+  }
+  const pick = (url: string) => {
+    setChoose(false)
+    void openExternal(url)
+  }
   return (
-    <Button variant="primary" size={size} icon={Download} onClick={() => void openExternal(DOWNLOAD_URL)}>
-      Installa l'app
-    </Button>
+    <>
+      <Button variant="primary" size={size} icon={Download} onClick={download}>
+        Installa l'app
+      </Button>
+      <Sheet open={choose} onClose={() => setChoose(false)} title="Quale app vuoi scaricare?">
+        <div className="flex flex-col gap-3">
+          <Button variant="secondary" icon={Monitor} onClick={() => pick(DOWNLOAD_URLS.windows)}>
+            Windows (PC)
+          </Button>
+          <Button variant="secondary" icon={Smartphone} onClick={() => pick(DOWNLOAD_URLS.android)}>
+            Android (telefono)
+          </Button>
+          <p className="text-sm text-muted">Per iPhone e Mac l'app non c'è ancora: puoi continuare a usare questo sito.</p>
+        </div>
+      </Sheet>
+    </>
   )
 }
 
@@ -15,8 +43,8 @@ export function InstallButton({ size = 'md' }: { size?: 'sm' | 'md' }) {
 export function WebLimitBanner() {
   return (
     <Banner tone="info" title="Stai usando la versione web, con funzioni limitate" action={<InstallButton size="sm" />}>
-      Qui vedi oggi e domani. Con l'app per Windows sblocchi 7 giorni di previsioni, logbook dei voli, promemoria delle scadenze e
-      sincronizzazione con Google Drive.
+      Qui vedi oggi e domani. Con l'app per Windows o Android sblocchi 7 giorni di previsioni, logbook dei voli, promemoria delle
+      scadenze e sincronizzazione con Google Drive.
     </Banner>
   )
 }

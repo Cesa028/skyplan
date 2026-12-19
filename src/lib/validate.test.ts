@@ -46,3 +46,12 @@ describe('CSV e formule di Excel', () => {
     expect(back.problemNote).toBe('-2')
   })
 })
+
+describe('pulsante "Installa l\'app"', async () => {
+  const { visitorDevice } = await import('./webLimits')
+  it('sceglie la versione in base al dispositivo', () => {
+    expect(visitorDevice('Mozilla/5.0 (Linux; Android 15; 2509FPN0BC) AppleWebKit/537.36 Chrome/143 Mobile Safari/537.36')).toBe('android')
+    expect(visitorDevice('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143 Safari/537.36')).toBe('windows')
+    expect(visitorDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15')).toBe('other')
+  })
+})
