@@ -33,6 +33,7 @@ export function cleanPlace(v: unknown): Place | null {
     list: v.list === 'wish' || v.list === 'visited' ? v.list : undefined,
     visitedOn: v.list === 'visited' && typeof v.visitedOn === 'string' && isValidYmd(v.visitedOn) ? v.visitedOn : undefined,
     note: str(v.note),
+    diary: str(v.diary) || undefined,
     updatedAt: stamp(v.updatedAt),
   }
 }

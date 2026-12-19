@@ -73,6 +73,8 @@ export interface Place {
   list?: PlaceListKind
   /** YYYY-MM-DD: quando è stato visitato (solo per list = 'visited') */
   visitedOn?: string
+  /** Appunti personali sul luogo (com'è andata, dove decollare, parcheggio...) */
+  diary?: string
   /** Nota dell'utente sullo spazio aereo, es. "vicino all'aeroporto: serve autorizzazione" */
   note: string
   /** Ultima modifica (ms), per la sincronizzazione */

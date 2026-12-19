@@ -20,7 +20,8 @@ i dati stanno sul dispositivo e, se accedi con Google, una copia si sincronizza 
   e una **nota modificabile per ogni luogo** (es. "zona vicina all'aeroporto: serve autorizzazione").
 - **Logbook**: data, ora, luogo, durata, batteria usata (% e quale batteria), altezza massima, note, eventuale problema.
   Aggiunta e modifica in una finestra, eliminazione con "Annulla", **esportazione e importazione CSV** (separatore `;`, si apre in Excel).
-- **Luoghi**: due liste personali, "Da visitare" e "Visitati" (con la data), sincronizzate con Google Drive. Si aggiungono dalla
+- **Luoghi**: due liste personali, "Da visitare" e "Visitati", sincronizzate con Google Drive. Ogni luogo ha una scheda modificabile
+  (nome, data della visita, appunti, nota sullo spazio aereo) e le liste si possono cercare. Si aggiungono dalla
   sezione Luoghi o con la bandierina accanto al nome del luogo in Pianifica.
 - **Promemoria**: scadenze di assicurazione, registrazione operatore D-Flight e attestato. L'app avvisa al suo interno
   (banner in Pianifica e pallino sulla scheda) quando mancano 30 giorni o meno e, nelle app, con una **notifica di sistema
