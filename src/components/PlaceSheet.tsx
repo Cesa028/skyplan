@@ -48,10 +48,10 @@ export function PlaceSheet({
     const timer = setTimeout(() => {
       setSearching(true)
       setError(null)
-      searchPlaces(q, ctrl.signal)
+      searchPlaces(q, ctrl.signal, { lat: currentPlace.lat, lon: currentPlace.lon })
         .then((r) => {
           setResults(r)
-          if (r.length === 0) setError(`Nessun luogo trovato per "${q}". Prova con il nome del comune.`)
+          if (r.length === 0) setError(`Nessun luogo trovato per "${q}". Prova ad aggiungere il comune o la provincia, es. "Montebello (RN)".`)
         })
         .catch((e: Error) => !ctrl.signal.aborted && setError(e.message))
         .finally(() => !ctrl.signal.aborted && setSearching(false))
@@ -60,7 +60,7 @@ export function PlaceSheet({
       clearTimeout(timer)
       ctrl.abort()
     }
-  }, [query])
+  }, [query]) // eslint-disable-line react-hooks/exhaustive-deps -- il luogo attivo serve solo a ordinare i risultati
 
   const choose = async (p: Place) => {
     if (onPick) await onPick(places.find((x) => x.id === p.id) ?? p)
@@ -106,7 +106,7 @@ export function PlaceSheet({
             type="search"
             autoComplete="off"
             enterKeyHint="search"
-            placeholder="Cerca un comune o una località"
+            placeholder="Città, frazione o locale, es. Montebello (RN)"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className={cx(inputCls, 'pl-10')}
@@ -127,7 +127,10 @@ export function PlaceSheet({
                 Ricerca in corso…
               </p>
             ) : (
-              <PlaceList places={results} currentId={currentPlace.id} onPick={choose} />
+              <>
+                <PlaceList places={results} currentId={currentPlace.id} onPick={choose} />
+                <p className="mt-1 px-3 text-[11px] text-muted">Dati © contributori di OpenStreetMap</p>
+              </>
             )}
           </div>
         )}

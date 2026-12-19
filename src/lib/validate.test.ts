@@ -62,3 +62,24 @@ describe('liste dei luoghi', () => {
     expect(cleanPlace({ id: 'a', name: 'X', lat: 44, lon: 12, list: 'boh', visitedOn: 'ieri' })).toMatchObject({ list: undefined, visitedOn: undefined })
   })
 })
+
+describe('ricerca dei luoghi', async () => {
+  const { expandProvince, photonToPlaces } = await import('./api/geocoding')
+  it('capisce la sigla della provincia', () => {
+    expect(expandProvince('Montebello (RN)')).toBe('Montebello Rimini')
+    expect(expandProvince('osteria la chiacchiera (rn)')).toBe('osteria la chiacchiera Rimini')
+    expect(expandProvince('Bar (XX)')).toBe('Bar (XX)')
+  })
+  it('tiene frazioni e locali, scarta le strade', () => {
+    const places = photonToPlaces({
+      features: [
+        { geometry: { coordinates: [12.42, 43.98] }, properties: { name: 'Montebello', osm_key: 'place', osm_value: 'hamlet', city: 'Poggio Torriana', state: 'Emilia-Romagna', countrycode: 'IT' } },
+        { geometry: { coordinates: [12.4, 43.9] }, properties: { name: 'Via Montebello', osm_key: 'highway', osm_value: 'residential' } },
+        { geometry: { coordinates: [12.56, 44.06] }, properties: { name: 'Osteria La Chiacchiera', osm_key: 'amenity', osm_value: 'restaurant', city: 'Rimini', state: 'Emilia-Romagna', countrycode: 'IT' } },
+      ],
+    })
+    expect(places.map((p) => p.name)).toEqual(['Montebello', 'Osteria La Chiacchiera'])
+    expect(places[0].region).toBe('Frazione · Poggio Torriana · Emilia-Romagna')
+    expect(places[1].region).toBe('Ristorante · Rimini · Emilia-Romagna')
+  })
+})

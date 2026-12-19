@@ -14,7 +14,7 @@ i dati stanno sul dispositivo e, se accedi con Google, una copia si sincronizza 
 
 ## Cosa fa
 
-- **Pianifica**: ricerca del luogo (Open-Meteo Geocoding), "Usa la mia posizione", luoghi preferiti, selettore dei prossimi 7 giorni,
+- **Pianifica**: ricerca del luogo (OpenStreetMap: città, frazioni, cime e locali), "Usa la mia posizione", luoghi preferiti, selettore dei prossimi 7 giorni,
   elenco orario colorato con i motivi in italiano, riepilogo delle **ore migliori**, indice **Kp** (affidabilità del GPS),
   **alba, tramonto e ora d'oro** calcolati sul dispositivo, avviso fisso sullo spazio aereo con pulsante per aprire D-Flight
   e una **nota modificabile per ogni luogo** (es. "zona vicina all'aeroporto: serve autorizzazione").
@@ -129,7 +129,7 @@ Tutte gratuite e senza chiavi API. Il 19/12/2026 ho verificato con richieste rea
 | Dato | Fonte | Note |
 | --- | --- | --- |
 | Meteo orario | [Open-Meteo Forecast API](https://open-meteo.com/en/docs) | temperatura, pioggia e probabilità, nuvole, visibilità, raffiche a 10 m, vento e direzione a 10/80/120 m. Licenza **CC BY 4.0**, citata nell'app sotto i risultati e in Informazioni |
-| Ricerca luoghi | [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api) | risultati in italiano |
+| Ricerca luoghi | [Photon](https://photon.komoot.io/) su dati © [contributori di OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL); se non risponde, [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api) | trova anche frazioni, cime e locali; accetta la sigla della provincia, es. `Montebello (RN)` |
 | Indice Kp | NOAA SWPC: [osservato](https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json) e [previsione a 3 giorni](https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json) | il codice legge sia il formato attuale (oggetti) sia quello storico (righe) |
 | Alba, tramonto, ora d'oro | libreria [SunCalc](https://github.com/mourner/suncalc), calcolati sul dispositivo | nessun servizio esterno |
 

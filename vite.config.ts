@@ -10,7 +10,7 @@ const webCsp = (inlineHashes: string[]) => [
   `script-src 'self' ${inlineHashes.join(' ')}`.trim(),
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
-  "connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://services.swpc.noaa.gov",
+  "connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://photon.komoot.io https://services.swpc.noaa.gov",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'none'",

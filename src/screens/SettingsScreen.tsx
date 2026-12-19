@@ -340,7 +340,7 @@ function AboutCard() {
       <p className="text-sm text-muted">
         I dati restano sul dispositivo. Se accedi con Google, una copia viene salvata nella cartella nascosta di Skyplan nel{' '}
         <strong className="text-fg">tuo</strong> Google Drive: nessun altro server la riceve. Le altre richieste in rete sono: le coordinate
-        del luogo scelto a Open-Meteo per il meteo, il nome cercato al servizio di ricerca luoghi di Open-Meteo e il download dei dati Kp
+        del luogo scelto a Open-Meteo per il meteo, il nome cercato (con la posizione del luogo attivo, per mostrare prima i risultati vicini) al servizio di ricerca di OpenStreetMap Photon, o a quello di Open-Meteo se non risponde, e il download dei dati Kp
         pubblici da NOAA. Nelle app, a ogni apertura, Skyplan chiede a GitHub qual è l'ultima versione (senza inviare dati tuoi).
       </p>
       <h3 className="mt-3 text-sm font-semibold">Fonti e crediti</h3>
@@ -351,6 +351,13 @@ function AboutCard() {
             Open-Meteo.com
           </a>
           , licenza CC BY 4.0, uso gratuito non commerciale
+        </li>
+        <li>
+          Ricerca di frazioni e locali: dati ©{' '}
+          <a className={link} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+            contributori di OpenStreetMap
+          </a>{' '}
+          (ODbL), tramite Photon di komoot
         </li>
         <li>
           Indice Kp:{' '}
