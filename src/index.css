@@ -247,6 +247,16 @@ dialog.sheet[open] > .sheet-panel {
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
 }
+/* Sfumatura sotto la barra: il contenuto sparisce morbido invece di essere tagliato */
+.sticky-title::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 14px;
+  background: linear-gradient(color-mix(in srgb, var(--bg) 82%, transparent), transparent);
+  pointer-events: none;
+}
 @media (prefers-reduced-transparency: reduce) {
   .sticky-title {
     background: var(--bg);

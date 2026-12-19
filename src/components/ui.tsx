@@ -271,7 +271,7 @@ export function LargeTitle({ children, subtitle, action }: { children: ReactNode
   return (
     // Resta fissa in alto mentre si scorre (con il pulsante d'azione sempre a portata), su vetro sfocato.
     // I margini negativi la allargano fino ai bordi e annullano il margine superiore di <main>.
-    <header className="sticky-title sticky top-0 z-20 -mx-4 -mt-[max(1rem,env(safe-area-inset-top))] flex items-end justify-between gap-3 px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 sm:-mx-6 sm:px-7 lg:-mx-8 lg:-mt-8 lg:px-9 lg:pt-8">
+    <header className="sticky-title sticky top-0 z-20 -mx-4 -mt-[max(1rem,env(safe-area-inset-top))] flex items-end justify-between gap-3 px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:-mx-6 sm:px-7 lg:-mx-8 lg:-mt-8 lg:px-9 lg:pt-8 lg:pb-5">
       <div className="min-w-0">
         {subtitle && <p className="mb-0.5 text-[13px] font-medium text-muted first-letter:uppercase">{subtitle}</p>}
         <h1 className="text-[34px] leading-[1.1] font-bold tracking-tight">{children}</h1>
