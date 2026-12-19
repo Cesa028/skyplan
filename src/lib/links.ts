@@ -62,3 +62,19 @@ export function dronesAtPlace(p: Place, flights: Flight[], drones: Drone[]): { d
     .map((drone) => ({ drone, manual: Boolean(p.droneIds?.includes(drone.id)), fromFlights: here.some((f) => f.droneId === drone.id) }))
     .filter((x) => x.manual || x.fromFlights)
 }
+
+/** Nomi scritti a mano nei voli (non presenti nelle liste), dal volo più recente; senza doppioni. */
+export function typedPlaceNames(flights: Flight[], listed: Place[]): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const f of [...flights].sort((a, b) => b.date.localeCompare(a.date))) {
+    const name = f.place.trim()
+    const key = name.toLocaleLowerCase('it')
+    if (!name || seen.has(key)) continue
+    seen.add(key)
+    if (f.placeId && listed.some((p) => p.id === f.placeId)) continue
+    if (placeByName(name, listed)) continue
+    out.push(name)
+  }
+  return out
+}

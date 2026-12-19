@@ -245,7 +245,7 @@ export function LogbookScreen() {
         </>
       )}
 
-      <FlightSheet open={sheetOpen} flight={editing} defaultDroneId={defaultDroneId} onClose={() => setSheetOpen(false)} onSave={save} onDelete={remove} />
+      <FlightSheet open={sheetOpen} flight={editing} flights={flights ?? []} defaultDroneId={defaultDroneId} onClose={() => setSheetOpen(false)} onSave={save} onDelete={remove} />
     </div>
   )
 }

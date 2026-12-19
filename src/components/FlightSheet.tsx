@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Save, Trash2 } from 'lucide-react'
 import { useApp } from '../hooks/useApp'
 import { newId } from '../lib/db'
-import { placeByName } from '../lib/links'
+import { placeByName, typedPlaceNames } from '../lib/links'
 import { isValidYmd, todayYmd } from '../lib/time'
 import type { Flight, Place } from '../lib/types'
 import { Button, Field, Sheet, Toggle, cx, inputCls } from './ui'
@@ -23,13 +23,16 @@ interface Draft {
 }
 
 const OTHER = '__altro'
+/** Prefisso per i nomi scritti a mano nei voli precedenti, riproposti nella scelta */
+const NAMED = '__nome:'
+
 
 /** Luogo iniziale: quello collegato al volo, oppure (voli vecchi) quello delle liste con lo stesso nome. */
 const initialPlaceId = (f: Flight | null, listed: Place[]): string => {
   if (!f) return ''
   if (f.placeId && listed.some((p) => p.id === f.placeId)) return f.placeId
   const byName = placeByName(f.place, listed)
-  return byName ? byName.id : f.place.trim() ? OTHER : ''
+  return byName ? byName.id : f.place.trim() ? NAMED + f.place.trim() : ''
 }
 
 const toDraft = (f: Flight | null, listed: Place[], defaultDroneId: string): Draft => ({
@@ -62,6 +65,7 @@ function validate(d: Draft): Partial<Record<keyof Draft, string>> {
 export function FlightSheet({
   open,
   flight,
+  flights = [],
   defaultDroneId = '',
   onClose,
   onSave,
@@ -69,6 +73,8 @@ export function FlightSheet({
 }: {
   open: boolean
   flight: Flight | null
+  /** Tutti i voli: i nomi dei luoghi scritti a mano tornano tra le scelte */
+  flights?: Flight[]
   defaultDroneId?: string
   onClose: () => void
   onSave: (f: Flight) => Promise<void>
@@ -81,6 +87,7 @@ export function FlightSheet({
   // Un volo vecchio collegato a un luogo che non è più nelle liste resta selezionabile
   const extra = places.filter((p) => p.id === flight?.placeId && !p.list)
   const listed = [...visited, ...wish, ...extra]
+  const typed = typedPlaceNames(flights, listed)
   const [d, setD] = useState<Draft>(() => toDraft(flight, listed, defaultDroneId))
   const [touched, setTouched] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -111,7 +118,7 @@ export function FlightSheet({
         id: flight?.id ?? newId(),
         date: d.date,
         startTime: d.startTime,
-        place: linked ? linked.name : d.placeId === OTHER ? d.place.trim() : '',
+        place: linked ? linked.name : d.placeId === OTHER ? d.place.trim() : d.placeId.startsWith(NAMED) ? d.placeId.slice(NAMED.length) : '',
         placeId: linked?.id,
         droneId: drones.some((x) => x.id === d.droneId) ? d.droneId : undefined,
         durationMin: num(d.durationMin),
@@ -215,6 +222,15 @@ export function FlightSheet({
                   {x.name}
                 </option>
               ))}
+              {typed.length > 0 && (
+                <optgroup label="Scritti nei voli">
+                  {typed.map((name) => (
+                    <option key={name} value={NAMED + name}>
+                      {name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
               <option value={OTHER}>Altro luogo (scrivi il nome)</option>
             </select>
           )}

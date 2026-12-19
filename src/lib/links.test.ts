@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { csvToFlights, flightsToCsv } from './csv'
-import { dronesAtPlace, flightsAtPlace, placeByName, placesOfDrone, totals } from './links'
+import { dronesAtPlace, flightsAtPlace, placeByName, placesOfDrone, totals, typedPlaceNames } from './links'
 import { planReminderNotifications } from './reminderNotify'
 import { emptyDoc, mergeDocs, parseSyncDoc } from './sync'
 import type { Drone, Flight, Place } from './types'
@@ -30,6 +30,16 @@ describe('collegamenti droni ↔ voli ↔ luoghi', () => {
     expect(totals(flights.slice(0, 2))).toEqual({ count: 2, minutes: 25, distanceM: 0, climbM: 0, totalM: 0, last: '2026-12-05' })
     const t = totals([flight('a', { distanceM: 1500, maxHeightM: 100 }), flight('b', { distanceM: 2300, maxHeightM: null }), flight('c', {})])
     expect([t.distanceM, t.climbM, t.totalM]).toEqual([3800, 100, 3900])
+  })
+  it('nomi scritti a mano nei voli, senza doppioni né luoghi delle liste', () => {
+    const fl = [
+      flight('a', { place: 'Molo di Rimini', date: '2026-11-01' }),
+      flight('b', { place: 'Spiaggia Viserba', date: '2026-12-01' }),
+      flight('c', { place: 'molo di rimini ', date: '2026-10-01' }),
+      flight('d', { place: 'montebello' }),
+      flight('e', { place: '' }),
+    ]
+    expect(typedPlaceNames(fl, [monte, rimini])).toEqual(['Spiaggia Viserba', 'Molo di Rimini'])
   })
   it('CSV vecchio con la colonna altezza_max_m', () => {
     const r = csvToFlights('data;durata_min;altezza_max_m;batteria_pct\n2026-12-01;10;90;50\n', () => 'x')
