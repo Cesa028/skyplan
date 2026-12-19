@@ -83,3 +83,23 @@ describe('ricerca dei luoghi', async () => {
     expect(places[1].region).toBe('Ristorante · Rimini · Emilia-Romagna')
   })
 })
+
+describe('ricerca: niente doppioni', async () => {
+  const { photonToPlaces } = await import('./api/geocoding')
+  it('un solo risultato per Viserbella, senza fossi e nomi solo simili', () => {
+    const f = (name: string, key: string, value: string, lon: number, lat: number, city?: string) => ({ geometry: { coordinates: [lon, lat] }, properties: { name, osm_key: key, osm_value: value, city } })
+    const places = photonToPlaces(
+      {
+        features: [
+          f('Viserbella', 'place', 'village', 12.5256, 44.0953, 'Rimini'),
+          f('Viserbella', 'waterway', 'drain', 12.5246, 44.0966, 'Rimini'),
+          f('Viserbella', 'natural', 'beach', 12.5226, 44.0949, 'Rimini'),
+          f('Farmacia Viserbella', 'amenity', 'pharmacy', 12.5272, 44.0957, 'Rimini'),
+          f('Vistabella', 'place', 'village', -1.15, 41.21),
+        ],
+      },
+      'viserbella',
+    )
+    expect(places.map((p) => p.name)).toEqual(['Viserbella', 'Farmacia Viserbella'])
+  })
+})

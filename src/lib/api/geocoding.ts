@@ -30,8 +30,8 @@ export function expandProvince(query: string): string {
   return query.replace(/\(\s*([a-zA-Z]{2})\s*\)/g, (m, s: string) => (PROVINCE[s.toUpperCase()] ? ` ${PROVINCE[s.toUpperCase()]}` : m)).replace(/\s+/g, ' ').trim()
 }
 
-/** Tipi di OpenStreetMap che non sono "luoghi" da scegliere (strade, confini, terreni). */
-const SKIP_KEYS = new Set(['highway', 'landuse', 'boundary', 'railway', 'power', 'building'])
+/** Tipi di OpenStreetMap che non sono "luoghi" da scegliere (strade, fossi e canali, confini, terreni...). */
+const SKIP_KEYS = new Set(['highway', 'landuse', 'boundary', 'railway', 'power', 'building', 'waterway', 'man_made', 'barrier', 'public_transport', 'route'])
 
 const KIND: Record<string, string> = {
   restaurant: 'Ristorante', cafe: 'Bar', bar: 'Bar', pub: 'Pub', fast_food: 'Ristorazione', hotel: 'Hotel', guest_house: 'B&B',
@@ -45,22 +45,35 @@ interface PhotonFeature {
   properties?: Record<string, string | undefined>
 }
 
-/** Risultati di Photon trasformati in luoghi di Skyplan. Modulo puro. */
-export function photonToPlaces(json: unknown): Place[] {
-  const feats = ((json as { features?: PhotonFeature[] })?.features ?? []).slice(0, 20)
+const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+/** Distanza approssimata in km (basta per riconoscere i doppioni vicini). */
+const km = (a: Place, b: Place) => Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 111 * Math.cos((a.lat * Math.PI) / 180))
+
+/**
+ * Risultati di Photon trasformati in luoghi di Skyplan. Modulo puro.
+ * Toglie i doppioni (stesso nome a meno di 2 km, es. i tratti di un fosso) e, se qualche risultato contiene
+ * una parola cercata, scarta quelli trovati solo per somiglianza (es. "Vista Bella" cercando "Viserbella").
+ */
+export function photonToPlaces(json: unknown, query = ''): Place[] {
+  const feats = ((json as { features?: PhotonFeature[] })?.features ?? []).slice(0, 30)
+  const words = norm(query).split(/[^a-z0-9]+/).filter((w) => w.length >= 3)
+  const matches = (name: string) => words.some((w) => norm(name).includes(w))
+  const anyMatch = words.length > 0 && feats.some((f) => f.properties?.name && matches(f.properties.name))
   const out: Place[] = []
   for (const f of feats) {
     const p = f.properties ?? {}
     const [lon, lat] = f.geometry?.coordinates ?? []
     if (!p.name || typeof lat !== 'number' || typeof lon !== 'number' || SKIP_KEYS.has(p.osm_key ?? '')) continue
+    if (anyMatch && !matches(p.name)) continue
     const town = p.city ?? p.town ?? p.village ?? p.district ?? p.county
     const kind = KIND[p.osm_value ?? '']
     const region = [kind, town && town !== p.name ? town : null, p.state, p.countrycode && p.countrycode !== 'IT' ? p.country : null]
       .filter(Boolean)
       .join(' · ')
-    const id = placeId(lat, lon)
-    if (out.some((x) => x.id === id)) continue
-    out.push({ id, name: p.name.slice(0, 120), region: region.slice(0, 200), lat, lon, favorite: false, note: '' })
+    const place: Place = { id: placeId(lat, lon), name: p.name.slice(0, 120), region: region.slice(0, 200), lat, lon, favorite: false, note: '' }
+    if (out.some((x) => x.id === place.id || (norm(x.name) === norm(place.name) && km(x, place) < 2))) continue
+    out.push(place)
   }
   return out.slice(0, 10)
 }
@@ -92,12 +105,12 @@ async function openMeteo(query: string, signal?: AbortSignal): Promise<Place[]> 
 export async function searchPlaces(query: string, signal?: AbortSignal, near?: { lat: number; lon: number }): Promise<Place[]> {
   const q = expandProvince(query.trim())
   try {
-    const p = new URLSearchParams({ q, limit: '20' })
+    const p = new URLSearchParams({ q, limit: '30' })
     if (near) {
       p.set('lat', near.lat.toFixed(2))
       p.set('lon', near.lon.toFixed(2))
     }
-    const found = photonToPlaces(await fetchJson(`https://photon.komoot.io/api/?${p}`, signal))
+    const found = photonToPlaces(await fetchJson(`https://photon.komoot.io/api/?${p}`, signal), q)
     if (found.length) return found
   } catch (e) {
     if (signal?.aborted) throw e
