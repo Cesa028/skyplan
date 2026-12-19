@@ -68,7 +68,7 @@ export function LockGate({ children }: { children: ReactNode }) {
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-5 px-8 text-center">
-      <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-16" />
+      <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" className="size-16 rounded-[16px] shadow-card" />
       <div>
         <h1 className="flex items-center justify-center gap-2 text-xl font-semibold">
           <Lock className="size-5 text-primary" aria-hidden /> Skyplan è bloccata

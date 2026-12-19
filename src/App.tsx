@@ -85,7 +85,7 @@ function Shell() {
         className="glass-strong fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 rounded-full p-1.5 lg:inset-x-auto lg:top-4 lg:bottom-4 lg:left-4 lg:flex lg:w-60 lg:flex-col lg:rounded-[32px] lg:p-3"
       >
         <div className="hidden items-center gap-3 px-3 pt-4 pb-6 lg:flex">
-          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-10 rounded-[12px] shadow-card" />
+          <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" className="size-10 rounded-[10px] shadow-card" />
           <span className="text-[22px] font-bold tracking-tight">Skyplan</span>
         </div>
         <ul className="flex lg:flex-col lg:gap-1">
