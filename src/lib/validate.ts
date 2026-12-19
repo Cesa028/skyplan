@@ -3,7 +3,7 @@
  * Tiene solo i campi conosciuti, con il tipo giusto e una lunghezza ragionevole: un file rovinato
  * o manomesso non deve poter bloccare l'app né cambiare impostazioni locali come il blocco.
  */
-import type { Flight, Place, Reminder, ReminderKind, Settings, SpeedUnit, ThemeChoice, Thresholds, Tombstone } from './types'
+import type { Drone, DroneClass, Flight, Place, Reminder, ReminderKind, Settings, SpeedUnit, ThemeChoice, Thresholds, Tombstone } from './types'
 import { DEFAULT_THRESHOLDS } from './evaluate'
 import { isValidYmd } from './time'
 
@@ -16,6 +16,11 @@ const num = (v: unknown, min: number, max: number): number | null =>
   typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null
 const stamp = (v: unknown): number | undefined => num(v, 0, 8.64e15) ?? undefined
 const id = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 && v.length <= 100 ? v : null)
+const idList = (v: unknown): string[] | undefined => {
+  if (!Array.isArray(v)) return undefined
+  const out = [...new Set(v.slice(0, 200).map(id).filter((x): x is string => x !== null))]
+  return out.length ? out : undefined
+}
 
 export function cleanPlace(v: unknown): Place | null {
   if (!isObj(v)) return null
@@ -34,6 +39,7 @@ export function cleanPlace(v: unknown): Place | null {
     visitedOn: v.list === 'visited' && typeof v.visitedOn === 'string' && isValidYmd(v.visitedOn) ? v.visitedOn : undefined,
     note: str(v.note),
     diary: str(v.diary) || undefined,
+    droneIds: idList(v.droneIds),
     updatedAt: stamp(v.updatedAt),
   }
 }
@@ -51,6 +57,8 @@ export function cleanFlight(v: unknown): Flight | null {
     date,
     startTime: typeof v.startTime === 'string' && /^\d{2}:\d{2}$/.test(v.startTime) ? v.startTime : '',
     place: str(v.place, 200),
+    placeId: id(v.placeId) ?? undefined,
+    droneId: id(v.droneId) ?? undefined,
     durationMin: duration,
     batteryPct: num(v.batteryPct, 0, 100),
     batteryId: str(v.batteryId, 50),
@@ -58,6 +66,26 @@ export function cleanFlight(v: unknown): Flight | null {
     notes: str(v.notes),
     problem: v.problem === true,
     problemNote: str(v.problemNote),
+    updatedAt: stamp(v.updatedAt),
+  }
+}
+
+const CLASSES: DroneClass[] = ['', 'C0', 'C1', 'C2', 'C3', 'C4', 'legacy']
+
+export function cleanDrone(v: unknown): Drone | null {
+  if (!isObj(v)) return null
+  const did = id(v.id)
+  if (!did) return null
+  return {
+    id: did,
+    name: str(v.name, 200) || 'Drone',
+    model: str(v.model, 200),
+    serial: str(v.serial, 100),
+    classMark: CLASSES.includes(v.classMark as DroneClass) ? (v.classMark as DroneClass) : '',
+    massG: num(v.massG, 0, 1_000_000),
+    insuranceExpiry: typeof v.insuranceExpiry === 'string' && YMD.test(v.insuranceExpiry) ? v.insuranceExpiry : '',
+    insuranceNote: str(v.insuranceNote),
+    notes: str(v.notes),
     updatedAt: stamp(v.updatedAt),
   }
 }
@@ -79,7 +107,7 @@ export function cleanTombstone(v: unknown): Tombstone | null {
   const store = v.store
   const tid = id(v.id)
   const deletedAt = num(v.deletedAt, 0, 8.64e15)
-  if ((store !== 'places' && store !== 'flights' && store !== 'reminders') || !tid || deletedAt === null) return null
+  if ((store !== 'places' && store !== 'flights' && store !== 'reminders' && store !== 'drones') || !tid || deletedAt === null) return null
   return { key: `${store}:${tid}`, store, id: tid, deletedAt }
 }
 

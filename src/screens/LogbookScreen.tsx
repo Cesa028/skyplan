@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, BatteryMedium, Download, ArrowUpToLine, NotebookPen, Plus, Timer, Upload } from 'lucide-react'
+import { AlertTriangle, BatteryMedium, Download, ArrowUpToLine, Drone as DroneIcon, NotebookPen, Plus, Timer, Upload } from 'lucide-react'
 import { FlightSheet } from '../components/FlightSheet'
-import { Banner, Button, Card, EmptyState, LargeTitle, Skeleton } from '../components/ui'
+import { Banner, Button, Card, EmptyState, LargeTitle, Skeleton, cx, inputCls } from '../components/ui'
 import { useApp } from '../hooks/useApp'
 import { csvToFlights, flightsToCsv } from '../lib/csv'
 import * as db from '../lib/db'
 import { pickTextFile, saveFile } from '../lib/download'
 import { formatDayShort, formatDuration, todayYmd, ymdToUtcDate } from '../lib/time'
-import type { Flight } from '../lib/types'
+import type { Drone, Flight } from '../lib/types'
 
 export function LogbookScreen() {
-  const { currentPlace, toast, dataVersion } = useApp()
+  const { currentPlace, toast, dataVersion, drones, places } = useApp()
+  /** '' = tutti i droni */
+  const [droneFilter, setDroneFilter] = useState('')
   const [flights, setFlights] = useState<Flight[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [editing, setEditing] = useState<Flight | null>(null)
@@ -77,7 +79,7 @@ export function LogbookScreen() {
   const exportCsv = async () => {
     if (!flights?.length) return
     try {
-      toast(await saveFile(`skyplan-logbook-${todayYmd()}.csv`, flightsToCsv(flights), 'text/csv;charset=utf-8'))
+      toast(await saveFile(`skyplan-logbook-${todayYmd()}.csv`, flightsToCsv(flights, drones), 'text/csv;charset=utf-8'))
     } catch {
       toast('Esportazione non riuscita. Riprova.', { tone: 'error' })
     }
@@ -87,7 +89,7 @@ export function LogbookScreen() {
     try {
       const text = await pickTextFile('.csv,text/csv')
       if (text === null) return
-      const res = csvToFlights(text, db.newId)
+      const res = csvToFlights(text, db.newId, drones, places)
       const { added, updated } = res.flights.length ? await db.saveFlights(res.flights) : { added: 0, updated: 0 }
       await reload()
       setImportReport({
@@ -99,23 +101,30 @@ export function LogbookScreen() {
     }
   }
 
+  const shown = useMemo(
+    () => (flights ?? []).filter((f) => !droneFilter || (droneFilter === 'none' ? !drones.some((d) => d.id === f.droneId) : f.droneId === droneFilter)),
+    [flights, droneFilter, drones],
+  )
+  // Nuovo volo: proposto il drone dell'ultimo volo (o l'unico drone)
+  const defaultDroneId = drones.length === 1 ? drones[0].id : drones.find((d) => d.id === flights?.[0]?.droneId)?.id ?? ''
+
   const stats = useMemo(() => {
-    const list = flights ?? []
+    const list = shown
     return {
       count: list.length,
       minutes: list.reduce((s, f) => s + f.durationMin, 0),
       problems: list.filter((f) => f.problem).length,
     }
-  }, [flights])
+  }, [shown])
 
   const byMonth = useMemo(() => {
     const groups = new Map<string, Flight[]>()
-    for (const f of flights ?? []) {
+    for (const f of shown) {
       const key = f.date.slice(0, 7)
       groups.set(key, [...(groups.get(key) ?? []), f])
     }
     return [...groups.entries()]
-  }, [flights])
+  }, [shown])
 
   return (
     <div className="flex flex-col gap-4">
@@ -175,6 +184,22 @@ export function LogbookScreen() {
         </EmptyState>
       ) : (
         <>
+          {drones.length > 0 && (
+            <div>
+              <label htmlFor="drone-filter" className="sr-only">
+                Mostra i voli di
+              </label>
+              <select id="drone-filter" value={droneFilter} onChange={(e) => setDroneFilter(e.target.value)} className={cx(inputCls, 'sm:max-w-xs')}>
+                <option value="">Tutti i droni</option>
+                {drones.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+                <option value="none">Senza drone indicato</option>
+              </select>
+            </div>
+          )}
           <div className="grid grid-cols-3 gap-2">
             <Stat label="Voli" value={String(stats.count)} />
             <Stat label="Tempo totale" value={formatDuration(stats.minutes)} />
@@ -196,6 +221,7 @@ export function LogbookScreen() {
                   <li key={f.id}>
                     <FlightRow
                       f={f}
+                      drone={drones.find((d) => d.id === f.droneId)}
                       onOpen={() => {
                         setEditing(f)
                         setSheetOpen(true)
@@ -209,7 +235,7 @@ export function LogbookScreen() {
         </>
       )}
 
-      <FlightSheet open={sheetOpen} flight={editing} defaultPlace={currentPlace.name} onClose={() => setSheetOpen(false)} onSave={save} onDelete={remove} />
+      <FlightSheet open={sheetOpen} flight={editing} defaultPlace={currentPlace.name} defaultDroneId={defaultDroneId} onClose={() => setSheetOpen(false)} onSave={save} onDelete={remove} />
     </div>
   )
 }
@@ -225,7 +251,7 @@ function Stat({ label, value, warn }: { label: string; value: string; warn?: boo
   )
 }
 
-function FlightRow({ f, onOpen }: { f: Flight; onOpen: () => void }) {
+function FlightRow({ f, drone, onOpen }: { f: Flight; drone?: Drone; onOpen: () => void }) {
   return (
     <button
       type="button"
@@ -253,6 +279,11 @@ function FlightRow({ f, onOpen }: { f: Flight; onOpen: () => void }) {
         {f.batteryPct !== null && (
           <span className="inline-flex items-center gap-1.5">
             <BatteryMedium className="size-4 text-muted" aria-hidden /> {f.batteryPct}%{f.batteryId && ` (${f.batteryId})`}
+          </span>
+        )}
+        {drone && (
+          <span className="inline-flex items-center gap-1.5">
+            <DroneIcon className="size-4 text-muted" aria-hidden /> {drone.name}
           </span>
         )}
         {f.maxHeightM !== null && (

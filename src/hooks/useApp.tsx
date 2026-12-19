@@ -5,7 +5,7 @@ import { getAuth } from '../lib/auth'
 import * as db from '../lib/db'
 import { SyncService, type SyncState } from '../lib/syncService'
 import { syncReminderNotifications } from '../lib/reminderNotify'
-import type { Place, Reminder, Settings, ThemeChoice } from '../lib/types'
+import type { Drone, Place, Reminder, Settings, ThemeChoice } from '../lib/types'
 
 export interface Toast {
   id: number
@@ -25,6 +25,9 @@ interface AppState {
   removePlace: (id: string) => Promise<void>
   reminders: Reminder[]
   updateReminder: (r: Reminder) => Promise<void>
+  drones: Drone[]
+  upsertDrone: (d: Drone) => Promise<void>
+  removeDrone: (id: string) => Promise<void>
   toasts: Toast[]
   toast: (text: string, opts?: Partial<Omit<Toast, 'id' | 'text'>>) => void
   dismissToast: (id: number) => void
@@ -59,10 +62,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(db.DEFAULT_SETTINGS)
   const [places, setPlaces] = useState<Place[]>([])
   const [reminders, setReminders] = useState<Reminder[]>([])
-  // Notifiche di sistema il giorno prima di ogni scadenza (anche quelle arrivate da Google Drive)
+  const [drones, setDrones] = useState<Drone[]>([])
+  // Notifiche di sistema il giorno prima di ogni scadenza, comprese le assicurazioni dei droni (anche quelle arrivate da Google Drive)
   useEffect(() => {
-    if (reminders.length) void syncReminderNotifications(reminders).catch(() => undefined)
-  }, [reminders])
+    if (reminders.length) void syncReminderNotifications(reminders, false, drones).catch(() => undefined)
+  }, [reminders, drones])
   const [toasts, setToasts] = useState<Toast[]>([])
   const toastSeq = useRef(0)
   const [dataVersion, setDataVersion] = useState(0)
@@ -80,10 +84,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const reloadAll = useCallback(async () => {
-    const [s, p, r] = await Promise.all([db.loadSettings(), db.listPlaces(), db.listReminders()])
+    const [s, p, r, d] = await Promise.all([db.loadSettings(), db.listPlaces(), db.listReminders(), db.listDrones()])
     setSettings(s)
     setPlaces(p)
     setReminders(r)
+    setDrones(d)
     applyTheme(s.theme)
   }, [])
 
@@ -181,11 +186,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setReminders((list) => list.map((x) => (x.kind === r.kind ? r : x)))
   }, [])
 
+  const upsertDrone = useCallback(async (d: Drone) => {
+    const saved = await db.saveDrone(d)
+    setDrones((list) => [...list.filter((x) => x.id !== d.id), saved].sort((a, b) => a.name.localeCompare(b.name, 'it')))
+  }, [])
+
+  const removeDrone = useCallback(async (id: string) => {
+    await db.deleteDrone(id)
+    setDrones((list) => list.filter((x) => x.id !== id))
+  }, [])
+
   const currentPlace = places.find((p) => p.id === settings.lastPlaceId) ?? places.find((p) => p.favorite) ?? places[0] ?? db.DEFAULT_PLACE
 
   const value = useMemo<AppState>(
-    () => ({ ready, settings, updateSettings, places, currentPlace, selectPlace, upsertPlace, removePlace, reminders, updateReminder, toasts, toast, dismissToast, reloadAll, dataVersion, sync, signIn, cancelSignIn, signOut, syncNow }),
-    [ready, settings, updateSettings, places, currentPlace, selectPlace, upsertPlace, removePlace, reminders, updateReminder, toasts, toast, dismissToast, reloadAll, dataVersion, sync, signIn, cancelSignIn, signOut, syncNow],
+    () => ({ ready, settings, updateSettings, places, currentPlace, selectPlace, upsertPlace, removePlace, reminders, updateReminder, drones, upsertDrone, removeDrone, toasts, toast, dismissToast, reloadAll, dataVersion, sync, signIn, cancelSignIn, signOut, syncNow }),
+    [ready, settings, updateSettings, places, currentPlace, selectPlace, upsertPlace, removePlace, reminders, updateReminder, drones, upsertDrone, removeDrone, toasts, toast, dismissToast, reloadAll, dataVersion, sync, signIn, cancelSignIn, signOut, syncNow],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

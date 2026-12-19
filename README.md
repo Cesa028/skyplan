@@ -18,12 +18,16 @@ i dati stanno sul dispositivo e, se accedi con Google, una copia si sincronizza 
   elenco orario colorato con i motivi in italiano, riepilogo delle **ore migliori**, indice **Kp** (affidabilità del GPS),
   **alba, tramonto e ora d'oro** calcolati sul dispositivo, avviso fisso sullo spazio aereo con pulsante per aprire D-Flight
   e una **nota modificabile per ogni luogo** (es. "zona vicina all'aeroporto: serve autorizzazione").
-- **Logbook**: data, ora, luogo, durata, batteria usata (% e quale batteria), altezza massima, note, eventuale problema.
+- **Logbook**: data, ora, luogo (collegato ai luoghi salvati), drone usato, durata, batteria usata (% e quale batteria), altezza massima, note, eventuale problema.
   Aggiunta e modifica in una finestra, eliminazione con "Annulla", **esportazione e importazione CSV** (separatore `;`, si apre in Excel).
 - **Luoghi**: due liste personali, "Da visitare" e "Visitati", sincronizzate con Google Drive. Ogni luogo ha una scheda modificabile
   (nome, data della visita, appunti, nota sullo spazio aereo) e le liste si possono cercare. Si aggiungono dalla
   sezione Luoghi o con la bandierina accanto al nome del luogo in Pianifica.
-- **Promemoria**: scadenze di assicurazione, registrazione operatore D-Flight e attestato. L'app avvisa al suo interno
+- **Droni**: i tuoi droni (nome, modello, numero di serie, classe C0–C4, peso) ognuno con la sua assicurazione RC e la sua
+  scadenza. I dati sono collegati come in un database: ogni volo punta a un drone e a un luogo, ogni luogo sa quali droni
+  ci sono stati (dai voli o segnati a mano), e la scheda di un drone mostra i suoi voli, il tempo totale e i luoghi.
+  Il logbook si può filtrare per drone.
+- **Scadenze** (nella schermata Droni): assicurazione di ogni drone, registrazione operatore D-Flight e attestato. L'app avvisa al suo interno
   (banner in Pianifica e pallino sulla scheda) quando mancano 30 giorni o meno e, nelle app, con una **notifica di sistema
   il giorno prima alle 9**, anche ad app chiusa (`src/lib/reminderNotify.ts`).
 - **Impostazioni**: account Google e sincronizzazione, sicurezza (blocco con impronta o volto su Android, con passkey su Windows),
@@ -34,7 +38,7 @@ i dati stanno sul dispositivo e, se accedi con Google, una copia si sincronizza 
 
 ## Accesso con Google, sincronizzazione e sicurezza
 
-- **Sincronizzazione**: dopo l'accesso, voli, luoghi (con le note), promemoria e soglie vengono salvati in un unico file
+- **Sincronizzazione**: dopo l'accesso, voli, luoghi (con le note), droni, promemoria e soglie vengono salvati in un unico file
   nella **cartella nascosta dell'app** su Google Drive (permesso `drive.appdata`: Skyplan non vede gli altri file del Drive,
   e il file non compare nell'elenco dei tuoi documenti). Si sincronizza all'avvio, quando torni all'app, qualche secondo dopo ogni modifica
   e con "Sincronizza ora". Se lo stesso elemento cambia su due dispositivi vince la modifica più recente; le cancellazioni si propagano.
@@ -202,7 +206,7 @@ src/
   lib/auth/       accesso Google: Android (Credential Manager) e Windows (comandi Rust)
   hooks/          stato dell'app e caricamento dei dati di Pianifica
   components/     componenti dell'interfaccia (avviso spazio aereo, elenco orario, ecc.)
-  screens/        Pianifica, Logbook, Promemoria, Impostazioni
+  screens/        Pianifica, Luoghi, Logbook, Droni, Impostazioni
 src-tauri/               app Windows (Tauri); src/google.rs = accesso OAuth con PKCE e Gestione credenziali
 android/                 app Android (Capacitor); MainActivity inoltra il consenso Google al plugin
 installer/Skyplan.iss    installer Inno Setup

@@ -6,8 +6,8 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { DEFAULT_THRESHOLDS } from './evaluate'
 import { REMINDER_KINDS } from './reminders'
 import { tombstoneKey, type SyncDoc } from './sync'
-import type { Flight, Place, Reminder, ReminderKind, Settings, SyncedStore, Tombstone } from './types'
-import { cleanFlight, cleanList, cleanPlace, cleanReminder, cleanSharedSettings } from './validate'
+import type { Drone, Flight, Place, Reminder, ReminderKind, Settings, SyncedStore, Tombstone } from './types'
+import { cleanDrone, cleanFlight, cleanList, cleanPlace, cleanReminder, cleanSharedSettings } from './validate'
 
 export interface CacheEntry<T = unknown> {
   key: string
@@ -20,13 +20,14 @@ interface SkyplanDB extends DBSchema {
   places: { key: string; value: Place }
   flights: { key: string; value: Flight; indexes: { byDate: string } }
   reminders: { key: ReminderKind; value: Reminder }
+  drones: { key: string; value: Drone }
   cache: { key: string; value: CacheEntry }
   tombstones: { key: string; value: Tombstone }
   meta: { key: string; value: unknown }
 }
 
 const DB_NAME = 'skyplan'
-const DB_VERSION = 2
+const DB_VERSION = 3
 const SETTINGS_KEY = 'main'
 
 /** Luogo di ripiego, mostrato solo finché l'utente non ne sceglie uno (centro dell'Italia). Non viene salvato né è tra i preferiti. */
@@ -65,6 +66,7 @@ function db(): Promise<IDBPDatabase<SkyplanDB>> {
         d.createObjectStore('tombstones', { keyPath: 'key' })
         d.createObjectStore('meta')
       }
+      if (oldVersion < 3) d.createObjectStore('drones', { keyPath: 'id' })
     },
   })
   return dbPromise
@@ -171,6 +173,24 @@ export async function saveReminder(r: Reminder): Promise<Reminder> {
   return next
 }
 
+// ---------- Droni ----------
+
+export async function listDrones(): Promise<Drone[]> {
+  const all = await (await db()).getAll('drones')
+  return all.sort((a, b) => a.name.localeCompare(b.name, 'it'))
+}
+export async function saveDrone(d: Drone): Promise<Drone> {
+  const next = { ...d, updatedAt: Date.now() }
+  await (await db()).put('drones', next)
+  changed()
+  return next
+}
+export async function deleteDrone(id: string): Promise<void> {
+  await (await db()).delete('drones', id)
+  await writeTombstone('drones', id)
+  changed()
+}
+
 // ---------- Cache dei dati di rete ----------
 
 export async function readCache<T>(key: string): Promise<CacheEntry<T> | undefined> {
@@ -208,6 +228,7 @@ export async function readSyncDoc(): Promise<SyncDoc> {
     places: await d.getAll('places'),
     flights: await d.getAll('flights'),
     reminders: await d.getAll('reminders'),
+    drones: await d.getAll('drones'),
     tombstones: await d.getAll('tombstones'),
   }
 }
@@ -215,7 +236,7 @@ export async function readSyncDoc(): Promise<SyncDoc> {
 /** Scrive sul dispositivo il risultato dell'unione, senza toccare le date di modifica. */
 export async function writeSyncDoc(doc: SyncDoc): Promise<void> {
   const d = await db()
-  const tx = d.transaction(['settings', 'places', 'flights', 'reminders', 'tombstones'], 'readwrite')
+  const tx = d.transaction(['settings', 'places', 'flights', 'reminders', 'drones', 'tombstones'], 'readwrite')
   const local = await tx.objectStore('settings').get(SETTINGS_KEY)
   if (doc.settings && (!local || (local.updatedAt ?? 0) < doc.settings.updatedAt)) {
     const base = local ?? DEFAULT_SETTINGS
@@ -224,6 +245,7 @@ export async function writeSyncDoc(doc: SyncDoc): Promise<void> {
   for (const p of doc.places) await tx.objectStore('places').put(p)
   for (const f of doc.flights) await tx.objectStore('flights').put(f)
   for (const r of doc.reminders) await tx.objectStore('reminders').put(r)
+  for (const x of doc.drones) await tx.objectStore('drones').put(x)
   for (const t of doc.tombstones) {
     await tx.objectStore('tombstones').put(t)
     const store = tx.objectStore(t.store)
@@ -243,6 +265,8 @@ export interface Backup {
   places: Place[]
   flights: Flight[]
   reminders: Reminder[]
+  /** Dalla versione 1.6 (i backup più vecchi non li hanno) */
+  drones?: Drone[]
 }
 
 export async function exportAll(): Promise<Backup> {
@@ -254,6 +278,7 @@ export async function exportAll(): Promise<Backup> {
     places: await listPlaces(),
     flights: await listFlights(),
     reminders: await listReminders(),
+    drones: await listDrones(),
   }
 }
 
@@ -264,9 +289,10 @@ export async function importAll(b: Backup): Promise<void> {
   const places = cleanList(b.places, cleanPlace)
   const flights = cleanList(b.flights, cleanFlight)
   const reminders = cleanList(b.reminders, cleanReminder)
+  const drones = cleanList(b.drones, cleanDrone)
   const d = await db()
   const now = Date.now()
-  const tx = d.transaction(['settings', 'places', 'flights', 'reminders'], 'readwrite')
+  const tx = d.transaction(['settings', 'places', 'flights', 'reminders', 'drones'], 'readwrite')
   if (shared) {
     const local = (await tx.objectStore('settings').get(SETTINGS_KEY)) ?? DEFAULT_SETTINGS
     await tx.objectStore('settings').put({ ...local, ...shared, updatedAt: now }, SETTINGS_KEY)
@@ -274,6 +300,7 @@ export async function importAll(b: Backup): Promise<void> {
   for (const p of places) await tx.objectStore('places').put({ ...p, updatedAt: now })
   for (const f of flights) await tx.objectStore('flights').put({ ...f, updatedAt: now })
   for (const r of reminders) await tx.objectStore('reminders').put({ ...r, updatedAt: now })
+  for (const x of drones) await tx.objectStore('drones').put({ ...x, updatedAt: now })
   await tx.done
   changed()
 }
@@ -281,7 +308,7 @@ export async function importAll(b: Backup): Promise<void> {
 /** Cancella tutto dal dispositivo (non tocca la copia su Google Drive). */
 export async function deleteAll(): Promise<void> {
   const d = await db()
-  const stores = ['settings', 'places', 'flights', 'reminders', 'cache', 'tombstones', 'meta'] as const
+  const stores = ['settings', 'places', 'flights', 'reminders', 'drones', 'cache', 'tombstones', 'meta'] as const
   const tx = d.transaction([...stores], 'readwrite')
   await Promise.all(stores.map((s) => tx.objectStore(s).clear()))
   await tx.done

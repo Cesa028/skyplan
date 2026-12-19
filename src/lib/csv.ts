@@ -1,5 +1,6 @@
 /** Esportazione e importazione del logbook in CSV (separatore ";" per Excel in italiano). Modulo puro. */
-import type { Flight } from './types'
+import { droneByName, placeByName } from './links'
+import type { Drone, Flight, Place } from './types'
 import { isValidYmd } from './time'
 
 export const CSV_COLUMNS = [
@@ -7,6 +8,7 @@ export const CSV_COLUMNS = [
   'data',
   'ora_inizio',
   'luogo',
+  'drone',
   'durata_min',
   'batteria_pct',
   'batteria_id',
@@ -27,7 +29,7 @@ const escapeCell = (raw: string): string => {
 }
 const num = (v: number | null): string => (v === null ? '' : String(v))
 
-export function flightsToCsv(flights: Flight[]): string {
+export function flightsToCsv(flights: Flight[], drones: Drone[] = []): string {
   const lines = [CSV_COLUMNS.join(';')]
   for (const f of flights) {
     lines.push(
@@ -36,6 +38,7 @@ export function flightsToCsv(flights: Flight[]): string {
         f.date,
         f.startTime,
         f.place,
+        drones.find((d) => d.id === f.droneId)?.name ?? '',
         String(f.durationMin),
         num(f.batteryPct),
         f.batteryId,
@@ -100,7 +103,8 @@ const optionalNumber = (v: string): number | null | undefined => {
 
 const truthy = (v: string) => ['sì', 'si', 'yes', 'true', '1', 'x'].includes(v.trim().toLowerCase())
 
-export function csvToFlights(text: string, newId: () => string): ImportResult {
+/** Legge il CSV; il drone e il luogo vengono collegati per nome a quelli salvati, se ci sono. */
+export function csvToFlights(text: string, newId: () => string, drones: Drone[] = [], places: Place[] = []): ImportResult {
   const firstLine = text.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] ?? ''
   const delimiter = firstLine.split(';').length >= firstLine.split(',').length ? ';' : ','
   const rows = parseCsv(text, delimiter)
@@ -132,6 +136,8 @@ export function csvToFlights(text: string, newId: () => string): ImportResult {
       date,
       startTime: /^\d{2}:\d{2}$/.test(get('ora_inizio')) ? get('ora_inizio') : '',
       place: get('luogo'),
+      placeId: placeByName(get('luogo'), places)?.id,
+      droneId: droneByName(get('drone'), drones)?.id,
       durationMin: duration,
       batteryPct: battery,
       batteryId: get('batteria_id'),

@@ -18,7 +18,7 @@ pub struct Planned {
 /// Sostituisce le notifiche delle scadenze già programmate con quelle nuove.
 #[tauri::command]
 pub fn schedule_reminder_notifications(items: Vec<Planned>) -> Result<(), String> {
-  if items.len() > 10 || items.iter().any(|i| i.title.chars().count() > 200 || i.body.chars().count() > 500) {
+  if items.len() > 50 || items.iter().any(|i| i.title.chars().count() > 200 || i.body.chars().count() > 500) {
     return Err("Notifiche non valide".into());
   }
   #[cfg(windows)]

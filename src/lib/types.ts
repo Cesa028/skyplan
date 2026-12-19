@@ -75,6 +75,8 @@ export interface Place {
   visitedOn?: string
   /** Appunti personali sul luogo (com'è andata, dove decollare, parcheggio...) */
   diary?: string
+  /** Droni portati in questo luogo (id della tabella droni) */
+  droneIds?: string[]
   /** Nota dell'utente sullo spazio aereo, es. "vicino all'aeroporto: serve autorizzazione" */
   note: string
   /** Ultima modifica (ms), per la sincronizzazione */
@@ -103,7 +105,12 @@ export interface Flight {
   date: string
   /** HH:MM, facoltativa */
   startTime: string
+  /** Nome del luogo (testo libero, o il nome del luogo collegato) */
   place: string
+  /** Luogo salvato collegato (id della tabella luoghi), facoltativo */
+  placeId?: string
+  /** Drone usato (id della tabella droni), facoltativo */
+  droneId?: string
   durationMin: number
   /** Percentuale di batteria consumata (0–100), facoltativa */
   batteryPct: number | null
@@ -126,7 +133,28 @@ export interface Reminder {
   updatedAt?: number
 }
 
-export type SyncedStore = 'places' | 'flights' | 'reminders'
+/** Classe di marcatura UE del drone (C0…C4), "legacy" per i droni senza marcatura. */
+export type DroneClass = '' | 'C0' | 'C1' | 'C2' | 'C3' | 'C4' | 'legacy'
+
+export interface Drone {
+  id: string
+  /** Nome che gli dà l'utente, es. "Mini 4 Pro" o "Il piccolo" */
+  name: string
+  /** Marca e modello */
+  model: string
+  serial: string
+  classMark: DroneClass
+  /** Peso al decollo in grammi */
+  massG: number | null
+  /** Scadenza dell'assicurazione RC di questo drone, YYYY-MM-DD o '' */
+  insuranceExpiry: string
+  /** Compagnia, numero di polizza... */
+  insuranceNote: string
+  notes: string
+  updatedAt?: number
+}
+
+export type SyncedStore = 'places' | 'flights' | 'reminders' | 'drones'
 
 /** Traccia di un elemento cancellato, perché la cancellazione arrivi anche sugli altri dispositivi. */
 export interface Tombstone {

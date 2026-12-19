@@ -13,7 +13,7 @@ import { Banner, Button, Card, IconButton, LargeTitle, SectionTitle, Sheet, Skel
 import type { PlaceListKind } from '../lib/types'
 import { useApp } from '../hooks/useApp'
 import { usePlanData } from '../hooks/usePlanData'
-import { remindersNeedingAttention, reminderStatus, REMINDER_LABELS } from '../lib/reminders'
+import { droneInsurance, dronesNeedingAttention, remindersNeedingAttention, reminderStatus, REMINDER_LABELS } from '../lib/reminders'
 import { formatDayLong, formatStamp, todayYmd } from '../lib/time'
 import { isLimited, LOCKED_MESSAGE } from '../lib/webLimits'
 
@@ -58,7 +58,10 @@ export function PlanScreen({ navigate }: { navigate: (to: string) => void }) {
   const ListIcon = currentPlace.list === 'visited' ? CheckCircle2 : Flag
 
   const visibleHours = showAll ? data.hours : data.hours.filter((h) => !h.isNight)
-  const due = remindersNeedingAttention(app.reminders, todayYmd())
+  const due = [
+    ...remindersNeedingAttention(app.reminders, todayYmd()).map((r) => ({ key: r.kind, label: REMINDER_LABELS[r.kind].title, r })),
+    ...dronesNeedingAttention(app.drones, todayYmd()).map((d) => ({ key: d.id, label: `Assicurazione di ${d.name}`, r: droneInsurance(d) })),
+  ]
 
   return (
     <div className="flex flex-col gap-4">
@@ -102,17 +105,17 @@ export function PlanScreen({ navigate }: { navigate: (to: string) => void }) {
 
       {due.length > 0 && (
         <Banner
-          tone={due.some((r) => reminderStatus(r, todayYmd()).state === 'expired') ? 'error' : 'warn'}
+          tone={due.some((x) => reminderStatus(x.r, todayYmd()).state === 'expired') ? 'error' : 'warn'}
           title="Scadenze da controllare"
           action={
-            <Button size="sm" icon={CalendarClock} onClick={() => navigate('promemoria')}>
-              Apri i promemoria
+            <Button size="sm" icon={CalendarClock} onClick={() => navigate('droni')}>
+              Apri le scadenze
             </Button>
           }
         >
-          {due.map((r) => (
-            <span key={r.kind} className="block">
-              {REMINDER_LABELS[r.kind].title}: <strong>{reminderStatus(r, todayYmd()).message.toLowerCase()}</strong>
+          {due.map((x) => (
+            <span key={x.key} className="block">
+              {x.label}: <strong>{reminderStatus(x.r, todayYmd()).message.toLowerCase()}</strong>
             </span>
           ))}
         </Banner>

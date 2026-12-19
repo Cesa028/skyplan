@@ -1,33 +1,35 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CalendarClock, CloudSun, MapPinned, Lock, NotebookPen, Settings as SettingsIcon, X, type LucideIcon } from 'lucide-react'
+import { CloudSun, Drone, MapPinned, Lock, NotebookPen, Settings as SettingsIcon, X, type LucideIcon } from 'lucide-react'
 import { InstallButton, LockedScreen } from './components/InstallPrompt'
 import { LockGate } from './components/LockGate'
 import { LockInvite } from './components/LockInvite'
 import { PlaceSheet } from './components/PlaceSheet'
 import { cx } from './components/ui'
 import { AppProvider, useApp } from './hooks/useApp'
-import { remindersNeedingAttention } from './lib/reminders'
+import { dronesNeedingAttention, remindersNeedingAttention } from './lib/reminders'
 import { todayYmd } from './lib/time'
 import { isLimited } from './lib/webLimits'
 import { LogbookScreen } from './screens/LogbookScreen'
 import { PlacesScreen } from './screens/PlacesScreen'
 import { checkForUpdate } from './lib/updates'
 import { PlanScreen } from './screens/PlanScreen'
-import { RemindersScreen } from './screens/RemindersScreen'
+import { DronesScreen } from './screens/DronesScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 
-type Route = 'pianifica' | 'luoghi' | 'logbook' | 'promemoria' | 'impostazioni'
+type Route = 'pianifica' | 'luoghi' | 'logbook' | 'droni' | 'impostazioni'
 
 const TABS: { route: Route; label: string; icon: LucideIcon }[] = [
   { route: 'pianifica', label: 'Pianifica', icon: CloudSun },
   { route: 'luoghi', label: 'Luoghi', icon: MapPinned },
   { route: 'logbook', label: 'Logbook', icon: NotebookPen },
-  { route: 'promemoria', label: 'Promemoria', icon: CalendarClock },
+  { route: 'droni', label: 'Droni', icon: Drone },
   { route: 'impostazioni', label: 'Impostazioni', icon: SettingsIcon },
 ]
 
 const readRoute = (): Route => {
-  const r = location.hash.replace(/^#\/?/, '') as Route
+  const raw = location.hash.replace(/^#\/?/, '')
+  // I promemoria ora stanno nella schermata Droni (vecchi collegamenti)
+  const r = (raw === 'promemoria' ? 'droni' : raw) as Route
   return TABS.some((t) => t.route === r) ? r : 'pianifica'
 }
 
@@ -45,10 +47,10 @@ function useHashRoute() {
 }
 
 function Shell() {
-  const { ready, reminders, settings, updateSettings } = useApp()
+  const { ready, reminders, drones, settings, updateSettings } = useApp()
   const [route, navigate] = useHashRoute()
   const mainRef = useRef<HTMLElement>(null)
-  const dueCount = remindersNeedingAttention(reminders, todayYmd()).length
+  const dueCount = remindersNeedingAttention(reminders, todayYmd()).length + dronesNeedingAttention(drones, todayYmd()).length
 
   // A ogni apertura (dopo lo sblocco) controlla se c'è una versione nuova dell'app
   useEffect(() => {
@@ -91,7 +93,7 @@ function Shell() {
         <ul className="flex lg:flex-col lg:gap-1">
           {TABS.map((t, i) => {
             const active = route === t.route
-            const badge = t.route === 'promemoria' && dueCount > 0
+            const badge = t.route === 'droni' && dueCount > 0
             return (
               <li key={t.route} className="flex-1">
                 <a
@@ -112,7 +114,7 @@ function Shell() {
                     )}
                   </span>
                   {t.label}
-                  {isLimited && (t.route === 'logbook' || t.route === 'promemoria') && <Lock className="hidden size-3 opacity-70 lg:ml-auto lg:block" aria-label="Disponibile nell'app" />}
+                  {isLimited && (t.route === 'logbook' || t.route === 'droni') && <Lock className="hidden size-3 opacity-70 lg:ml-auto lg:block" aria-label="Disponibile nell'app" />}
                 </a>
               </li>
             )
@@ -138,13 +140,13 @@ function Shell() {
               ) : (
                 <LogbookScreen />
               ))}
-            {route === 'promemoria' &&
+            {route === 'droni' &&
               (isLimited ? (
-                <LockedScreen title="Promemoria" icon={CalendarClock}>
-                  I promemoria di assicurazione, D-Flight e attestato sono disponibili nell'app. Installala per sbloccarli.
+                <LockedScreen title="Droni" icon={Drone}>
+                  I tuoi droni con le loro assicurazioni e le scadenze di D-Flight e attestato sono disponibili nell'app. Installala per sbloccarli.
                 </LockedScreen>
               ) : (
-                <RemindersScreen />
+                <DronesScreen navigate={navigate} />
               ))}
             {route === 'impostazioni' && <SettingsScreen />}
           </div>

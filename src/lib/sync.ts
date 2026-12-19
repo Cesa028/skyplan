@@ -3,8 +3,8 @@
  * Regola: per ogni elemento vince la modifica più recente; una cancellazione vince
  * se è avvenuta dopo l'ultima modifica dell'elemento.
  */
-import type { Flight, Place, Reminder, Settings, SyncedStore, Thresholds, Tombstone } from './types'
-import { cleanFlight, cleanList, cleanPlace, cleanReminder, cleanSharedSettings, cleanTombstone } from './validate'
+import type { Drone, Flight, Place, Reminder, Settings, SyncedStore, Thresholds, Tombstone } from './types'
+import { cleanDrone, cleanFlight, cleanList, cleanPlace, cleanReminder, cleanSharedSettings, cleanTombstone } from './validate'
 
 export const SYNC_FILE_NAME = 'skyplan-sync.json'
 
@@ -24,6 +24,7 @@ export interface SyncDoc {
   places: Place[]
   flights: Flight[]
   reminders: Reminder[]
+  drones: Drone[]
   tombstones: Tombstone[]
 }
 
@@ -35,6 +36,7 @@ export const emptyDoc = (): SyncDoc => ({
   places: [],
   flights: [],
   reminders: [],
+  drones: [],
   tombstones: [],
 })
 
@@ -76,6 +78,7 @@ export function mergeDocs(local: SyncDoc, remote: SyncDoc, now = Date.now()): Sy
   const places = mergeById(local.places, remote.places, (p) => p.id)
   const flights = mergeById(local.flights, remote.flights, (f) => f.id)
   const reminders = mergeById(local.reminders, remote.reminders, (r) => r.kind)
+  const drones = mergeById(local.drones, remote.drones, (d) => d.id)
   return {
     app: 'skyplan',
     version: 2,
@@ -84,6 +87,7 @@ export function mergeDocs(local: SyncDoc, remote: SyncDoc, now = Date.now()): Sy
     places: alive(places, 'places', tombs),
     flights: alive(flights, 'flights', tombs),
     reminders: alive(reminders, 'reminders', tombs),
+    drones: alive(drones, 'drones', tombs),
     tombstones: [...tombs.values()],
   }
 }
@@ -102,6 +106,7 @@ export function parseSyncDoc(json: unknown): SyncDoc {
     places: cleanList(d.places, cleanPlace),
     flights: cleanList(d.flights, cleanFlight),
     reminders: cleanList(d.reminders, cleanReminder),
+    drones: cleanList(d.drones, cleanDrone),
     tombstones: cleanList(d.tombstones, cleanTombstone),
   }
 }
@@ -114,6 +119,7 @@ export function sameContent(a: SyncDoc, b: SyncDoc): boolean {
       p: [...d.places].sort((x, y) => x.id.localeCompare(y.id)),
       f: [...d.flights].sort((x, y) => x.id.localeCompare(y.id)),
       r: [...d.reminders].sort((x, y) => x.kind.localeCompare(y.kind)),
+      d: [...d.drones].sort((x, y) => x.id.localeCompare(y.id)),
       t: [...d.tombstones].sort((x, y) => x.key.localeCompare(y.key)),
     })
   return norm(a) === norm(b)

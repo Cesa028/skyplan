@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Save, Trash2 } from 'lucide-react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
+import { Link2, Save, Trash2 } from 'lucide-react'
+import { useApp } from '../hooks/useApp'
 import { newId } from '../lib/db'
+import { placeByName } from '../lib/links'
 import { isValidYmd, todayYmd } from '../lib/time'
 import type { Flight } from '../lib/types'
 import { Button, Field, Sheet, Toggle, cx, inputCls } from './ui'
@@ -9,6 +11,7 @@ interface Draft {
   date: string
   startTime: string
   place: string
+  droneId: string
   durationMin: string
   batteryPct: string
   batteryId: string
@@ -18,10 +21,11 @@ interface Draft {
   problemNote: string
 }
 
-const toDraft = (f: Flight | null, defaultPlace: string): Draft => ({
+const toDraft = (f: Flight | null, defaultPlace: string, defaultDroneId: string): Draft => ({
   date: f?.date ?? todayYmd(),
   startTime: f?.startTime ?? '',
   place: f?.place ?? defaultPlace,
+  droneId: f ? (f.droneId ?? '') : defaultDroneId,
   durationMin: f ? String(f.durationMin) : '',
   batteryPct: f?.batteryPct == null ? '' : String(f.batteryPct),
   batteryId: f?.batteryId ?? '',
@@ -48,6 +52,7 @@ export function FlightSheet({
   open,
   flight,
   defaultPlace,
+  defaultDroneId = '',
   onClose,
   onSave,
   onDelete,
@@ -55,20 +60,25 @@ export function FlightSheet({
   open: boolean
   flight: Flight | null
   defaultPlace: string
+  defaultDroneId?: string
   onClose: () => void
   onSave: (f: Flight) => Promise<void>
   onDelete: (f: Flight) => void
 }) {
-  const [d, setD] = useState<Draft>(() => toDraft(flight, defaultPlace))
+  const { drones, places, currentPlace } = useApp()
+  const listId = useId()
+  const [d, setD] = useState<Draft>(() => toDraft(flight, defaultPlace, defaultDroneId))
   const [touched, setTouched] = useState(false)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (open) {
-      setD(toDraft(flight, defaultPlace))
+      setD(toDraft(flight, defaultPlace, defaultDroneId))
       setTouched(false)
     }
-  }, [open, flight, defaultPlace])
+  }, [open, flight, defaultPlace, defaultDroneId])
+  // Il luogo scritto corrisponde a un luogo salvato? Allora il volo si collega a quello
+  const linked = placeByName(d.place, places, flight?.placeId ?? currentPlace.id)
 
   const errors = touched ? validate(d) : {}
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }))
@@ -88,6 +98,8 @@ export function FlightSheet({
         date: d.date,
         startTime: d.startTime,
         place: d.place.trim(),
+        placeId: linked?.id,
+        droneId: drones.some((x) => x.id === d.droneId) ? d.droneId : undefined,
         durationMin: num(d.durationMin),
         batteryPct: d.batteryPct.trim() === '' ? null : num(d.batteryPct),
         batteryId: d.batteryId.trim(),
@@ -141,9 +153,40 @@ export function FlightSheet({
             {(p) => <input {...p} type="time" value={d.startTime} onChange={(e) => set('startTime', e.target.value)} />}
           </Field>
         </div>
-        <Field label="Luogo">
-          {(p) => <input {...p} type="text" autoComplete="off" value={d.place} onChange={(e) => set('place', e.target.value)} placeholder="Es. Rimini, molo" />}
+        <Field
+          label="Luogo"
+          help={
+            linked ? (
+              <span className="inline-flex items-center gap-1 text-ok">
+                <Link2 className="size-3.5" aria-hidden /> Collegato al luogo salvato "{linked.name}"
+              </span>
+            ) : places.length ? (
+              'Scegli un luogo salvato dall\'elenco per collegarlo, o scrivine uno nuovo'
+            ) : undefined
+          }
+        >
+          {(p) => <input {...p} type="text" autoComplete="off" list={listId} value={d.place} onChange={(e) => set('place', e.target.value)} placeholder="Es. Rimini, molo" />}
         </Field>
+        <datalist id={listId}>
+          {[...new Set(places.map((p) => p.name))].map((n) => (
+            <option key={n} value={n} />
+          ))}
+        </datalist>
+        {drones.length > 0 && (
+          <Field label="Drone">
+            {(p) => (
+              <select {...p} value={d.droneId} onChange={(e) => set('droneId', e.target.value)}>
+                <option value="">Non indicato</option>
+                {drones.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                    {x.model ? ` (${x.model})` : ''}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Durata *" suffix="min" error={errors.durationMin}>
             {(p) => <input {...p} type="number" inputMode="decimal" min={1} required value={d.durationMin} onChange={(e) => set('durationMin', e.target.value)} />}

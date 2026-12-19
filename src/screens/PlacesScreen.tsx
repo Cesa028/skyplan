@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, CloudSun, Flag, MapPin, Pencil, Plus, Search, Trash2, Undo2 } from 'lucide-react'
+import { Check, CheckCircle2, CloudSun, Drone as DroneIcon, Flag, MapPin, Pencil, Plus, Search, Trash2, Undo2 } from 'lucide-react'
 import { PlaceSheet } from '../components/PlaceSheet'
 import { Button, Card, EmptyState, Field, IconButton, LargeTitle, Segmented, Sheet, cx, inputCls } from '../components/ui'
 import { useApp } from '../hooks/useApp'
-import { isValidYmd, todayYmd } from '../lib/time'
-import type { Place, PlaceListKind } from '../lib/types'
+import * as db from '../lib/db'
+import { dronesAtPlace, flightsAtPlace, totals } from '../lib/links'
+import { formatDayShort, formatDuration, isValidYmd, todayYmd } from '../lib/time'
+import type { Flight, Place, PlaceListKind } from '../lib/types'
 
 const TEXT: Record<PlaceListKind, { empty: string; hint: string; add: string }> = {
   wish: {
@@ -21,7 +23,11 @@ const TEXT: Record<PlaceListKind, { empty: string; hint: string; add: string }> 
 
 /** Liste personali di luoghi: da visitare e già visitati. Si sincronizzano con Google Drive insieme ai luoghi. */
 export function PlacesScreen({ navigate }: { navigate: (to: string) => void }) {
-  const { places, upsertPlace, removePlace, selectPlace, currentPlace, toast } = useApp()
+  const { places, upsertPlace, removePlace, selectPlace, currentPlace, toast, dataVersion } = useApp()
+  const [flights, setFlights] = useState<Flight[]>([])
+  useEffect(() => {
+    void db.listFlights().then(setFlights).catch(() => setFlights([]))
+  }, [dataVersion])
   const [tab, setTab] = useState<PlaceListKind>('wish')
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<Place | null>(null)
@@ -157,6 +163,7 @@ export function PlacesScreen({ navigate }: { navigate: (to: string) => void }) {
 
       <PlaceEditSheet
         place={editing}
+        flights={flights}
         onClose={() => setEditing(null)}
         onWeather={(p) => {
           setEditing(null)
@@ -182,16 +189,19 @@ export function PlacesScreen({ navigate }: { navigate: (to: string) => void }) {
 /** Scheda di un luogo delle liste: nome, lista, data della visita, appunti e nota sullo spazio aereo. */
 function PlaceEditSheet({
   place,
+  flights,
   onClose,
   onWeather,
   onRemove,
 }: {
   place: Place | null
+  flights: Flight[]
   onClose: () => void
   onWeather: (p: Place) => void
   onRemove: (p: Place) => void
 }) {
-  const { upsertPlace, toast } = useApp()
+  const { upsertPlace, toast, drones } = useApp()
+  const [droneIds, setDroneIds] = useState<string[]>([])
   const [name, setName] = useState('')
   const [list, setList] = useState<PlaceListKind>('wish')
   const [visitedOn, setVisitedOn] = useState('')
@@ -205,6 +215,7 @@ function PlaceEditSheet({
     setList(place.list ?? 'wish')
     setVisitedOn(place.visitedOn ?? '')
     setDiary(place.diary ?? '')
+    setDroneIds(place.droneIds ?? [])
     setNote(place.note)
     setError(null)
   }, [place])
@@ -223,6 +234,7 @@ function PlaceEditSheet({
         list,
         visitedOn: list === 'visited' ? visitedOn || todayYmd() : undefined,
         diary: diary.trim().slice(0, 2000) || undefined,
+        droneIds: droneIds.length ? droneIds : undefined,
         note: note.trim().slice(0, 2000),
       })
       toast('Luogo salvato')
@@ -275,6 +287,36 @@ function PlaceEditSheet({
             {(p) => <input {...p} type="date" max={todayYmd()} value={visitedOn} onChange={(e) => setVisitedOn(e.target.value)} />}
           </Field>
         )}
+        {drones.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium">Droni portati qui</span>
+            <div className="flex flex-wrap gap-2">
+              {drones.map((x) => {
+                const at = dronesAtPlace({ ...place, droneIds }, flights, [x])[0]
+                const on = droneIds.includes(x.id)
+                return (
+                  <button
+                    key={x.id}
+                    type="button"
+                    aria-pressed={on || Boolean(at?.fromFlights)}
+                    disabled={!on && at?.fromFlights}
+                    title={at?.fromFlights && !on ? 'Collegato da un volo del logbook' : undefined}
+                    onClick={() => setDroneIds((l) => (on ? l.filter((i) => i !== x.id) : [...l, x.id]))}
+                    className={cx(
+                      'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm transition duration-150',
+                      on || at?.fromFlights ? 'border-primary/40 bg-info-bg text-fg' : 'border-line text-muted hover:bg-surface-2',
+                    )}
+                  >
+                    {on || at?.fromFlights ? <Check className="size-4 text-primary" aria-hidden /> : <DroneIcon className="size-4" aria-hidden />}
+                    {x.name}
+                    {at?.fromFlights && <span className="text-[12px] text-muted">· dai voli</span>}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+        <PlaceFlights place={place} flights={flights} />
         <Field label="Appunti" help="Com'è andata, da dove decollare, parcheggio, cosa vedere...">
           {(p) => <textarea {...p} rows={4} maxLength={2000} className={cx(p.className, 'py-3')} value={diary} onChange={(e) => setDiary(e.target.value)} />}
         </Field>
@@ -291,5 +333,31 @@ function PlaceEditSheet({
         </Button>
       </div>
     </Sheet>
+  )
+}
+
+/** Voli del logbook fatti in questo luogo. */
+function PlaceFlights({ place, flights }: { place: Place; flights: Flight[] }) {
+  const { drones } = useApp()
+  const here = flightsAtPlace(place, flights)
+  if (!here.length) return null
+  const t = totals(here)
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium">
+        Voli qui <span className="font-normal text-muted">· {t.count} · {formatDuration(t.minutes)}</span>
+      </span>
+      <ul className="flex flex-col divide-y divide-line-soft rounded-xl bg-surface-2 px-3 text-sm">
+        {here.slice(0, 5).map((f) => (
+          <li key={f.id} className="flex justify-between gap-3 py-2">
+            <span className="truncate first-letter:uppercase">
+              {formatDayShort(f.date)}
+              {drones.find((d) => d.id === f.droneId) && <span className="text-muted"> · {drones.find((d) => d.id === f.droneId)!.name}</span>}
+            </span>
+            <span className="shrink-0 text-muted tabular">{formatDuration(f.durationMin)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

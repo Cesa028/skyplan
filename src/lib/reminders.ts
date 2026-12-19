@@ -1,5 +1,5 @@
 /** Scadenze (assicurazione, registrazione D-Flight, attestato): calcolo dello stato. Modulo puro. */
-import type { Reminder, ReminderKind } from './types'
+import type { Drone, Reminder, ReminderKind } from './types'
 import { daysBetween, isValidYmd } from './time'
 
 /** Quanti giorni prima della scadenza l'app comincia ad avvisare. */
@@ -29,6 +29,13 @@ export function reminderStatus(r: Reminder, today: string, warnDays = WARN_DAYS)
   if (days <= warnDays) return { state: 'soon', daysLeft: days, message: `Scade tra ${days} ${days === 1 ? 'giorno' : 'giorni'}` }
   return { state: 'ok', daysLeft: days, message: `Valida ancora ${days} giorni` }
 }
+
+/** L'assicurazione di un drone vista come una scadenza. */
+export const droneInsurance = (d: Drone): Reminder => ({ kind: 'insurance', expiry: d.insuranceExpiry, note: d.insuranceNote })
+
+/** Droni con l'assicurazione vicina alla scadenza o scaduta. */
+export const dronesNeedingAttention = (list: Drone[], today: string): Drone[] =>
+  list.filter((d) => ['soon', 'expired'].includes(reminderStatus(droneInsurance(d), today).state))
 
 /** Scadenze che richiedono attenzione (vicine o già passate). */
 export function remindersNeedingAttention(list: Reminder[], today: string): Reminder[] {

@@ -1,40 +1,23 @@
 import { useEffect, useState } from 'react'
 import { BadgeCheck, CalendarClock, FileBadge, ShieldCheck } from 'lucide-react'
-import { Banner, Card, Field, LargeTitle, cx, inputCls } from '../components/ui'
+import { Card, Field, cx, inputCls } from './ui'
 import { useApp } from '../hooks/useApp'
-import { REMINDER_LABELS, WARN_DAYS, reminderStatus, type ReminderState } from '../lib/reminders'
+import { REMINDER_LABELS, reminderStatus, type ReminderState } from '../lib/reminders'
 import { todayYmd } from '../lib/time'
-import { isLimited } from '../lib/webLimits'
-import { NOTIFY_HOUR, syncReminderNotifications } from '../lib/reminderNotify'
+import { syncReminderNotifications } from '../lib/reminderNotify'
 import type { Reminder, ReminderKind } from '../lib/types'
 
 const ICONS: Record<ReminderKind, typeof ShieldCheck> = { insurance: ShieldCheck, dflight: BadgeCheck, license: FileBadge }
 
-const STATE_STYLE: Record<ReminderState, string> = {
+export const STATE_STYLE: Record<ReminderState, string> = {
   unset: 'bg-surface-2 text-muted',
   ok: 'bg-ok-bg text-ok',
   soon: 'bg-warn-bg text-warn',
   expired: 'bg-bad-bg text-bad',
 }
 
-export function RemindersScreen() {
-  const { reminders } = useApp()
-  return (
-    <div className="flex flex-col gap-4">
-      <LargeTitle>Promemoria</LargeTitle>
-      <Banner tone="info">
-        Skyplan ti avvisa dentro l'app quando mancano {WARN_DAYS} giorni o meno a una scadenza
-        {isLimited ? '.' : <>, e ti manda una <strong>notifica il giorno prima</strong> alle {NOTIFY_HOUR}, anche ad app chiusa.</>}
-      </Banner>
-      {reminders.map((r) => (
-        <ReminderCard key={r.kind} reminder={r} />
-      ))}
-    </div>
-  )
-}
-
-function ReminderCard({ reminder }: { reminder: Reminder }) {
-  const { updateReminder, toast, reminders } = useApp()
+export function ReminderCard({ reminder }: { reminder: Reminder }) {
+  const { updateReminder, toast, reminders, drones } = useApp()
   const [expiry, setExpiry] = useState(reminder.expiry)
   const [note, setNote] = useState(reminder.note)
   useEffect(() => {
@@ -53,7 +36,7 @@ function ReminderCard({ reminder }: { reminder: Reminder }) {
       await updateReminder(next)
       toast('Promemoria salvato')
       // Alla prima scadenza impostata chiede il permesso per le notifiche (Android)
-      if (next.expiry) void syncReminderNotifications(reminders.map((x) => (x.kind === next.kind ? next : x)), true).catch(() => undefined)
+      if (next.expiry) void syncReminderNotifications(reminders.map((x) => (x.kind === next.kind ? next : x)), true, drones).catch(() => undefined)
     } catch {
       toast('Non sono riuscito a salvare. Riprova.', { tone: 'error' })
     }
