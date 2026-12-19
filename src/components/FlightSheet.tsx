@@ -1,15 +1,17 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
-import { Link2, Save, Trash2 } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Save, Trash2 } from 'lucide-react'
 import { useApp } from '../hooks/useApp'
 import { newId } from '../lib/db'
 import { placeByName } from '../lib/links'
 import { isValidYmd, todayYmd } from '../lib/time'
-import type { Flight } from '../lib/types'
+import type { Flight, Place } from '../lib/types'
 import { Button, Field, Sheet, Toggle, cx, inputCls } from './ui'
 
 interface Draft {
   date: string
   startTime: string
+  /** id di un luogo delle liste, OTHER per un nome scritto a mano, '' per nessuno */
+  placeId: string
   place: string
   droneId: string
   durationMin: string
@@ -21,10 +23,21 @@ interface Draft {
   problemNote: string
 }
 
-const toDraft = (f: Flight | null, defaultPlace: string, defaultDroneId: string): Draft => ({
+const OTHER = '__altro'
+
+/** Luogo iniziale: quello collegato al volo, oppure (voli vecchi) quello delle liste con lo stesso nome. */
+const initialPlaceId = (f: Flight | null, listed: Place[]): string => {
+  if (!f) return ''
+  if (f.placeId && listed.some((p) => p.id === f.placeId)) return f.placeId
+  const byName = placeByName(f.place, listed)
+  return byName ? byName.id : f.place.trim() ? OTHER : ''
+}
+
+const toDraft = (f: Flight | null, listed: Place[], defaultDroneId: string): Draft => ({
   date: f?.date ?? todayYmd(),
   startTime: f?.startTime ?? '',
-  place: f?.place ?? defaultPlace,
+  placeId: initialPlaceId(f, listed),
+  place: f?.place ?? '',
   droneId: f ? (f.droneId ?? '') : defaultDroneId,
   durationMin: f ? String(f.durationMin) : '',
   batteryPct: f?.batteryPct == null ? '' : String(f.batteryPct),
@@ -51,7 +64,6 @@ function validate(d: Draft): Partial<Record<keyof Draft, string>> {
 export function FlightSheet({
   open,
   flight,
-  defaultPlace,
   defaultDroneId = '',
   onClose,
   onSave,
@@ -59,26 +71,30 @@ export function FlightSheet({
 }: {
   open: boolean
   flight: Flight | null
-  defaultPlace: string
   defaultDroneId?: string
   onClose: () => void
   onSave: (f: Flight) => Promise<void>
   onDelete: (f: Flight) => void
 }) {
-  const { drones, places, currentPlace } = useApp()
-  const listId = useId()
-  const [d, setD] = useState<Draft>(() => toDraft(flight, defaultPlace, defaultDroneId))
+  const { drones, places } = useApp()
+  // Si sceglie tra i luoghi delle liste: prima i visitati (dal più recente), poi quelli da visitare
+  const visited = places.filter((p) => p.list === 'visited').sort((a, b) => (b.visitedOn ?? '').localeCompare(a.visitedOn ?? '') || a.name.localeCompare(b.name, 'it'))
+  const wish = places.filter((p) => p.list === 'wish').sort((a, b) => a.name.localeCompare(b.name, 'it'))
+  // Un volo vecchio collegato a un luogo che non è più nelle liste resta selezionabile
+  const extra = places.filter((p) => p.id === flight?.placeId && !p.list)
+  const listed = [...visited, ...wish, ...extra]
+  const [d, setD] = useState<Draft>(() => toDraft(flight, listed, defaultDroneId))
   const [touched, setTouched] = useState(false)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (open) {
-      setD(toDraft(flight, defaultPlace, defaultDroneId))
+      setD(toDraft(flight, listed, defaultDroneId))
       setTouched(false)
     }
-  }, [open, flight, defaultPlace, defaultDroneId])
-  // Il luogo scritto corrisponde a un luogo salvato? Allora il volo si collega a quello
-  const linked = placeByName(d.place, places, flight?.placeId ?? currentPlace.id)
+    // Si reimposta solo all'apertura della scheda
+  }, [open, flight, defaultDroneId])
+  const linked = listed.find((p) => p.id === d.placeId)
 
   const errors = touched ? validate(d) : {}
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }))
@@ -97,7 +113,7 @@ export function FlightSheet({
         id: flight?.id ?? newId(),
         date: d.date,
         startTime: d.startTime,
-        place: d.place.trim(),
+        place: linked ? linked.name : d.placeId === OTHER ? d.place.trim() : '',
         placeId: linked?.id,
         droneId: drones.some((x) => x.id === d.droneId) ? d.droneId : undefined,
         durationMin: num(d.durationMin),
@@ -156,22 +172,50 @@ export function FlightSheet({
         <Field
           label="Luogo"
           help={
-            linked ? (
-              <span className="inline-flex items-center gap-1 text-ok">
-                <Link2 className="size-3.5" aria-hidden /> Collegato al luogo salvato "{linked.name}"
-              </span>
-            ) : places.length ? (
-              'Scegli un luogo salvato dall\'elenco per collegarlo, o scrivine uno nuovo'
-            ) : undefined
+            listed.length === 0
+              ? 'Aggiungi i posti in Luoghi (Visitati o Da visitare) per collegarli ai voli'
+              : linked?.list === 'wish'
+                ? 'Salvando il volo, questo luogo passa tra i visitati'
+                : undefined
           }
         >
-          {(p) => <input {...p} type="text" autoComplete="off" list={listId} value={d.place} onChange={(e) => set('place', e.target.value)} placeholder="Es. Rimini, molo" />}
+          {(p) => (
+            <select {...p} value={d.placeId} onChange={(e) => set('placeId', e.target.value)}>
+              <option value="">Non indicato</option>
+              {visited.length > 0 && (
+                <optgroup label="Visitati">
+                  {visited.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                      {x.region ? ` · ${x.region.split(' · ').slice(-2).join(', ')}` : ''}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {wish.length > 0 && (
+                <optgroup label="Da visitare">
+                  {wish.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                      {x.region ? ` · ${x.region.split(' · ').slice(-2).join(', ')}` : ''}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {extra.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+              <option value={OTHER}>Altro luogo (scrivi il nome)</option>
+            </select>
+          )}
         </Field>
-        <datalist id={listId}>
-          {[...new Set(places.map((p) => p.name))].map((n) => (
-            <option key={n} value={n} />
-          ))}
-        </datalist>
+        {d.placeId === OTHER && (
+          <Field label="Nome del luogo">
+            {(p) => <input {...p} type="text" autoComplete="off" maxLength={200} value={d.place} onChange={(e) => set('place', e.target.value)} placeholder="Es. Rimini, molo" />}
+          </Field>
+        )}
         {drones.length > 0 && (
           <Field label="Drone">
             {(p) => (

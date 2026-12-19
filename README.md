@@ -18,7 +18,7 @@ i dati stanno sul dispositivo e, se accedi con Google, una copia si sincronizza 
   elenco orario colorato con i motivi in italiano, riepilogo delle **ore migliori**, indice **Kp** (affidabilità del GPS),
   **alba, tramonto e ora d'oro** calcolati sul dispositivo, avviso fisso sullo spazio aereo con pulsante per aprire D-Flight
   e una **nota modificabile per ogni luogo** (es. "zona vicina all'aeroporto: serve autorizzazione").
-- **Logbook**: data, ora, luogo (collegato ai luoghi salvati), drone usato, durata, batteria usata (% e quale batteria), altezza massima, note, eventuale problema.
+- **Logbook**: data, ora, luogo (scelto tra i Visitati e i Da visitare; un luogo da visitare passa tra i visitati), drone usato, durata, batteria usata (% e quale batteria), altezza massima, note, eventuale problema.
   Aggiunta e modifica in una finestra, eliminazione con "Annulla", **esportazione e importazione CSV** (separatore `;`, si apre in Excel).
 - **Luoghi**: due liste personali, "Da visitare" e "Visitati", sincronizzate con Google Drive. Ogni luogo ha una scheda modificabile
   (nome, data della visita, appunti, nota sullo spazio aereo) e le liste si possono cercare. Si aggiungono dalla

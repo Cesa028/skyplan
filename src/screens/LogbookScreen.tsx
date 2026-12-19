@@ -10,7 +10,7 @@ import { formatDayShort, formatDuration, todayYmd, ymdToUtcDate } from '../lib/t
 import type { Drone, Flight } from '../lib/types'
 
 export function LogbookScreen() {
-  const { currentPlace, toast, dataVersion, drones, places } = useApp()
+  const { toast, dataVersion, drones, places, upsertPlace } = useApp()
   /** '' = tutti i droni */
   const [droneFilter, setDroneFilter] = useState('')
   const [flights, setFlights] = useState<Flight[] | null>(null)
@@ -53,7 +53,12 @@ export function LogbookScreen() {
       await db.saveFlight(f)
       setSheetOpen(false)
       await reload()
-      toast(editing ? 'Volo aggiornato' : 'Volo aggiunto al logbook')
+      // Un volo in un luogo "da visitare" lo sposta tra i visitati, con la data del volo
+      const p = places.find((x) => x.id === f.placeId)
+      if (p?.list === 'wish') {
+        await upsertPlace({ ...p, list: 'visited', visitedOn: f.date })
+        toast(`Volo salvato. ${p.name} ora è tra i luoghi visitati`)
+      } else toast(editing ? 'Volo aggiornato' : 'Volo aggiunto al logbook')
     } catch {
       toast('Non sono riuscito a salvare il volo. Riprova.', { tone: 'error' })
     }
@@ -235,7 +240,7 @@ export function LogbookScreen() {
         </>
       )}
 
-      <FlightSheet open={sheetOpen} flight={editing} defaultPlace={currentPlace.name} defaultDroneId={defaultDroneId} onClose={() => setSheetOpen(false)} onSave={save} onDelete={remove} />
+      <FlightSheet open={sheetOpen} flight={editing} defaultDroneId={defaultDroneId} onClose={() => setSheetOpen(false)} onSave={save} onDelete={remove} />
     </div>
   )
 }
