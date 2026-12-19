@@ -8,8 +8,7 @@ const flight: Flight = {
   startTime: '10:30',
   place: 'Rimini; spiaggia "libera"',
   durationMin: 22,
-  batteryPct: 65,
-  batteryId: 'B2',
+  distanceM: 1500,
   maxHeightM: 80,
   notes: 'riga 1\nriga 2',
   problem: true,
@@ -27,7 +26,7 @@ describe('CSV logbook', () => {
 
   it('accetta anche il separatore virgola e assegna un id se manca', () => {
     const r = csvToFlights('data,durata_min,luogo\n2026-12-01,15,Riccione\n', () => 'x1')
-    expect(r.flights[0]).toMatchObject({ id: 'x1', date: '2026-12-01', durationMin: 15, place: 'Riccione', batteryPct: null })
+    expect(r.flights[0]).toMatchObject({ id: 'x1', date: '2026-12-01', durationMin: 15, place: 'Riccione', distanceM: null })
   })
 
   it('segnala le righe non valide con il numero di riga', () => {

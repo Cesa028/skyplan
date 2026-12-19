@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, BatteryMedium, Download, ArrowUpToLine, Drone as DroneIcon, NotebookPen, Plus, Timer, Upload } from 'lucide-react'
+import { AlertTriangle, Download, ArrowUpToLine, Drone as DroneIcon, Route, NotebookPen, Plus, Timer, Upload } from 'lucide-react'
 import { FlightSheet } from '../components/FlightSheet'
 import { Banner, Button, Card, EmptyState, LargeTitle, Skeleton, cx, inputCls } from '../components/ui'
 import { useApp } from '../hooks/useApp'
 import { csvToFlights, flightsToCsv } from '../lib/csv'
 import * as db from '../lib/db'
 import { pickTextFile, saveFile } from '../lib/download'
-import { formatDayShort, formatDuration, todayYmd, ymdToUtcDate } from '../lib/time'
+import { formatDayShort, formatDuration, formatMeters, todayYmd, ymdToUtcDate } from '../lib/time'
 import type { Drone, Flight } from '../lib/types'
 
 export function LogbookScreen() {
@@ -190,7 +190,7 @@ export function LogbookScreen() {
             </div>
           }
         >
-          Dopo ogni volo annota durata, batteria, altezza e se c'è stato un problema. I dati restano sul tuo dispositivo.
+          Dopo ogni volo annota durata, distanza, quota e se c'è stato un problema. I dati restano sul tuo dispositivo.
         </EmptyState>
       ) : (
         <>
@@ -286,9 +286,9 @@ function FlightRow({ f, drone, onOpen }: { f: Flight; drone?: Drone; onOpen: () 
         <span className="inline-flex items-center gap-1.5">
           <Timer className="size-4 text-muted" aria-hidden /> {formatDuration(f.durationMin)}
         </span>
-        {f.batteryPct !== null && (
+        {f.distanceM !== null && (
           <span className="inline-flex items-center gap-1.5">
-            <BatteryMedium className="size-4 text-muted" aria-hidden /> {f.batteryPct}%{f.batteryId && ` (${f.batteryId})`}
+            <Route className="size-4 text-muted" aria-hidden /> {formatMeters(f.distanceM)}
           </span>
         )}
         {drone && (

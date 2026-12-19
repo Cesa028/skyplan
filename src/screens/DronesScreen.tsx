@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarClock, Drone as DroneIcon, MapPin, NotebookPen, Plus, ShieldCheck, Timer, Trash2 } from 'lucide-react'
+import { CalendarClock, Drone as DroneIcon, Gauge, MapPin, NotebookPen, Plus, ShieldCheck, Timer, Trash2 } from 'lucide-react'
 import { ReminderCard, STATE_STYLE } from '../components/ReminderCard'
 import { Banner, Button, EmptyState, Field, LargeTitle, SectionTitle, Sheet, cx } from '../components/ui'
 import { useApp } from '../hooks/useApp'
@@ -7,7 +7,7 @@ import * as db from '../lib/db'
 import { flightsOfDrone, placesOfDrone, totals } from '../lib/links'
 import { NOTIFY_HOUR, syncReminderNotifications } from '../lib/reminderNotify'
 import { WARN_DAYS, droneInsurance, reminderStatus } from '../lib/reminders'
-import { formatDayShort, formatDuration, isValidYmd, todayYmd } from '../lib/time'
+import { formatDayShort, formatDuration, formatKm, formatMeters, isValidYmd, todayYmd } from '../lib/time'
 import type { Drone, DroneClass, Flight } from '../lib/types'
 
 const CLASS_LABELS: { value: DroneClass; label: string }[] = [
@@ -109,6 +109,9 @@ function DroneRow({ drone, flights, onOpen }: { drone: Drone; flights: Flight[];
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Timer className="size-4 text-muted" aria-hidden /> {formatDuration(t.minutes)}
+            </span>
+            <span className="inline-flex items-center gap-1.5" title="Distanze percorse più quote dei voli">
+              <Gauge className="size-4 text-muted" aria-hidden /> {formatKm(t.totalM)}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="size-4 text-muted" aria-hidden /> {nPlaces} {nPlaces === 1 ? 'luogo' : 'luoghi'}
@@ -246,6 +249,12 @@ function DroneSheet({ drone, flights, onClose, navigate }: { drone: Drone | 'new
 
         {!isNew && (
           <>
+            <div className="grid grid-cols-3 gap-2" aria-label="Contachilometri">
+              <KmTile label="Km totali" value={formatKm(t.totalM)} strong />
+              <KmTile label="Distanza" value={formatMeters(t.distanceM)} />
+              <KmTile label="Quota" value={formatMeters(t.climbM)} />
+            </div>
+            <p className="-mt-2 text-[12px] text-muted">Km totali = distanze percorse più quote massime dei voli con questo drone.</p>
             <div className="flex flex-col gap-2">
               <h3 className="text-sm font-semibold">
                 Voli con questo drone <span className="font-normal text-muted">· {t.count} · {formatDuration(t.minutes)}</span>
@@ -293,5 +302,14 @@ function DroneSheet({ drone, flights, onClose, navigate }: { drone: Drone | 'new
         )}
       </div>
     </Sheet>
+  )
+}
+
+function KmTile({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className="rounded-xl bg-surface-2 p-2.5">
+      <p className="text-[12px] text-muted">{label}</p>
+      <p className={cx('font-semibold tabular', strong ? 'text-lg text-primary' : 'text-base')}>{value}</p>
+    </div>
   )
 }

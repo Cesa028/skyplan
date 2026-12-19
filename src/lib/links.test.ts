@@ -11,7 +11,7 @@ const drone = (id: string, name: string, extra: Partial<Drone> = {}): Drone => (
 })
 const place = (id: string, name: string, extra: Partial<Place> = {}): Place => ({ id, name, lat: 44, lon: 12, favorite: false, note: '', ...extra })
 const flight = (id: string, extra: Partial<Flight>): Flight => ({
-  id, date: '2026-12-01', startTime: '', place: '', durationMin: 10, batteryPct: null, batteryId: '', maxHeightM: null, notes: '', problem: false, problemNote: '', ...extra,
+  id, date: '2026-12-01', startTime: '', place: '', durationMin: 10, distanceM: null, maxHeightM: null, notes: '', problem: false, problemNote: '', ...extra,
 })
 
 const mini = drone('d1', 'Mini 4 Pro')
@@ -26,7 +26,15 @@ const flights = [
 
 describe('collegamenti droni ↔ voli ↔ luoghi', () => {
   it('voli di un luogo: per id o, nei voli vecchi, per nome', () => expect(flightsAtPlace(monte, flights).map((f) => f.id)).toEqual(['f1', 'f2']))
-  it('totali', () => expect(totals(flights.slice(0, 2))).toEqual({ count: 2, minutes: 25, last: '2026-12-05' }))
+  it('totali e contachilometri (distanze + quote)', () => {
+    expect(totals(flights.slice(0, 2))).toEqual({ count: 2, minutes: 25, distanceM: 0, climbM: 0, totalM: 0, last: '2026-12-05' })
+    const t = totals([flight('a', { distanceM: 1500, maxHeightM: 100 }), flight('b', { distanceM: 2300, maxHeightM: null }), flight('c', {})])
+    expect([t.distanceM, t.climbM, t.totalM]).toEqual([3800, 100, 3900])
+  })
+  it('CSV vecchio con la colonna altezza_max_m', () => {
+    const r = csvToFlights('data;durata_min;altezza_max_m;batteria_pct\n2026-12-01;10;90;50\n', () => 'x')
+    expect(r.flights[0]).toMatchObject({ maxHeightM: 90, distanceM: null })
+  })
   it('luoghi di un drone: dai voli e segnati a mano', () => {
     expect(placesOfDrone('d1', flights, [monte, rimini]).map((p) => p.id)).toEqual(['p1'])
     expect(placesOfDrone('d2', flights, [monte, rimini]).map((p) => p.id)).toEqual(['p2'])

@@ -18,14 +18,15 @@ i dati stanno sul dispositivo e, se accedi con Google, una copia si sincronizza 
   elenco orario colorato con i motivi in italiano, riepilogo delle **ore migliori**, indice **Kp** (affidabilità del GPS),
   **alba, tramonto e ora d'oro** calcolati sul dispositivo, avviso fisso sullo spazio aereo con pulsante per aprire D-Flight
   e una **nota modificabile per ogni luogo** (es. "zona vicina all'aeroporto: serve autorizzazione").
-- **Logbook**: data, ora, luogo (scelto tra i Visitati e i Da visitare; un luogo da visitare passa tra i visitati), drone usato, durata, batteria usata (% e quale batteria), altezza massima, note, eventuale problema.
+- **Logbook**: data, ora, luogo (scelto tra i Visitati e i Da visitare; un luogo da visitare passa tra i visitati), drone usato, durata, distanza percorsa e quota massima in metri, note, eventuale problema.
   Aggiunta e modifica in una finestra, eliminazione con "Annulla", **esportazione e importazione CSV** (separatore `;`, si apre in Excel).
 - **Luoghi**: due liste personali, "Da visitare" e "Visitati", sincronizzate con Google Drive. Ogni luogo ha una scheda modificabile
   (nome, data della visita, appunti, nota sullo spazio aereo) e le liste si possono cercare. Si aggiungono dalla
   sezione Luoghi o con la bandierina accanto al nome del luogo in Pianifica.
 - **Droni**: i tuoi droni (nome, modello, numero di serie, classe C0–C4, peso) ognuno con la sua assicurazione RC e la sua
   scadenza. I dati sono collegati come in un database: ogni volo punta a un drone e a un luogo, ogni luogo sa quali droni
-  ci sono stati (dai voli o segnati a mano), e la scheda di un drone mostra i suoi voli, il tempo totale e i luoghi.
+  ci sono stati (dai voli o segnati a mano), e la scheda di un drone mostra i suoi voli, il tempo totale, i luoghi e il
+  contachilometri (distanze percorse più quote dei voli).
   Il logbook si può filtrare per drone.
 - **Scadenze** (nella schermata Droni): assicurazione di ogni drone, registrazione operatore D-Flight e attestato. L'app avvisa al suo interno
   (banner in Pianifica e pallino sulla scheda) quando mancano 30 giorni o meno e, nelle app, con una **notifica di sistema

@@ -72,3 +72,10 @@ export const formatDuration = (minutes: number): string => {
   const m = Math.round(minutes % 60)
   return h > 0 ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`
 }
+
+/** Metri in forma leggibile: "850 m", "1,5 km". */
+export const formatMeters = (m: number): string =>
+  m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 })} km`
+
+/** Sempre in km, con un decimale: "0,3 km", "12,4 km". */
+export const formatKm = (m: number): string => `${(m / 1000).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`

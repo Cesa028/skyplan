@@ -1,7 +1,7 @@
 ﻿; Installer di Skyplan per Windows — Inno Setup 6.
 ; Compilare dopo "npx tauri build --no-bundle":  ISCC.exe installer\Skyplan.iss
 #ifndef AppVersion
-  #define AppVersion "1.6.2"
+  #define AppVersion "1.7.0"
 #endif
 #define AppName "Skyplan"
 #define AppExe "Skyplan.exe"

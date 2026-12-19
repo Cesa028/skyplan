@@ -10,9 +10,8 @@ export const CSV_COLUMNS = [
   'luogo',
   'drone',
   'durata_min',
-  'batteria_pct',
-  'batteria_id',
-  'altezza_max_m',
+  'distanza_m',
+  'quota_max_m',
   'problema',
   'nota_problema',
   'note',
@@ -40,8 +39,7 @@ export function flightsToCsv(flights: Flight[], drones: Drone[] = []): string {
         f.place,
         drones.find((d) => d.id === f.droneId)?.name ?? '',
         String(f.durationMin),
-        num(f.batteryPct),
-        f.batteryId,
+        num(f.distanceM),
         num(f.maxHeightM),
         f.problem ? 'sì' : 'no',
         f.problemNote,
@@ -114,23 +112,24 @@ export function csvToFlights(text: string, newId: () => string, drones: Drone[] 
     return result
   }
   const header = rows[0].map((h) => h.trim().toLowerCase())
-  const col = (name: (typeof CSV_COLUMNS)[number]) => header.indexOf(name)
+  const col = (name: (typeof CSV_COLUMNS)[number] | 'altezza_max_m') => header.indexOf(name)
   if (col('data') < 0 || col('durata_min') < 0) {
     result.errors.push({ line: 1, message: 'Intestazione non riconosciuta: servono almeno le colonne "data" e "durata_min".' })
     return result
   }
   rows.slice(1).forEach((r, idx) => {
     const line = idx + 2
-    const get = (name: (typeof CSV_COLUMNS)[number]) => (col(name) >= 0 ? restore((r[col(name)] ?? '').trim()) : '')
+    const get = (name: (typeof CSV_COLUMNS)[number] | 'altezza_max_m') => (col(name) >= 0 ? restore((r[col(name)] ?? '').trim()) : '')
     const date = get('data')
     if (!isValidYmd(date)) return result.errors.push({ line, message: `data non valida ("${date}"), serve AAAA-MM-GG` })
     const duration = optionalNumber(get('durata_min'))
     if (duration === undefined || duration === null || duration < 0)
       return result.errors.push({ line, message: 'durata mancante o non valida' })
-    const battery = optionalNumber(get('batteria_pct'))
-    const height = optionalNumber(get('altezza_max_m'))
-    if (battery === undefined || height === undefined)
-      return result.errors.push({ line, message: 'batteria o altezza non numeriche' })
+    const distance = optionalNumber(get('distanza_m'))
+    // "altezza_max_m" è il nome della colonna nei file esportati fino alla versione 1.6
+    const height = optionalNumber(get('quota_max_m') || get('altezza_max_m'))
+    if (distance === undefined || height === undefined)
+      return result.errors.push({ line, message: 'distanza o quota non numeriche' })
     result.flights.push({
       id: get('id') || newId(),
       date,
@@ -139,8 +138,7 @@ export function csvToFlights(text: string, newId: () => string, drones: Drone[] 
       placeId: placeByName(get('luogo'), places)?.id,
       droneId: droneByName(get('drone'), drones)?.id,
       durationMin: duration,
-      batteryPct: battery,
-      batteryId: get('batteria_id'),
+      distanceM: distance,
       maxHeightM: height,
       problem: truthy(get('problema')),
       problemNote: get('nota_problema'),

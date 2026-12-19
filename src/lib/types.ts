@@ -112,10 +112,9 @@ export interface Flight {
   /** Drone usato (id della tabella droni), facoltativo */
   droneId?: string
   durationMin: number
-  /** Percentuale di batteria consumata (0–100), facoltativa */
-  batteryPct: number | null
-  /** Identificativo della batteria, es. "B2", facoltativo */
-  batteryId: string
+  /** Distanza percorsa in metri, facoltativa */
+  distanceM: number | null
+  /** Quota massima raggiunta in metri, facoltativa */
   maxHeightM: number | null
   notes: string
   problem: boolean

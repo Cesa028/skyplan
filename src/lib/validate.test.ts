@@ -35,13 +35,12 @@ describe('CSV e formule di Excel', () => {
   it('neutralizza le celle che Excel eseguirebbe come formule e le ripristina all\'importazione', () => {
     const flight = {
       id: 'a', date: '2026-12-19', startTime: '', place: '=HYPERLINK("http://x","clic")', durationMin: 5,
-      batteryPct: null, batteryId: '+1', maxHeightM: null, notes: '@SUM(A1)', problem: false, problemNote: '-2',
+      distanceM: null, maxHeightM: null, notes: '@SUM(A1)', problem: false, problemNote: '-2',
     }
     const csv = flightsToCsv([flight])
     expect(csv).not.toMatch(/;=|;\+|;@|;-2/)
     const back = csvToFlights(csv, () => 'x').flights[0]
     expect(back.place).toBe(flight.place)
-    expect(back.batteryId).toBe('+1')
     expect(back.notes).toBe('@SUM(A1)')
     expect(back.problemNote).toBe('-2')
   })

@@ -27,14 +27,27 @@ export const flightsOfDrone = (droneId: string, flights: Flight[]): Flight[] => 
 export interface Totals {
   count: number
   minutes: number
+  /** Somma delle distanze percorse, in metri */
+  distanceM: number
+  /** Somma delle quote massime, in metri */
+  climbM: number
+  /** Contachilometri: distanze più quote, in metri */
+  totalM: number
   /** YYYY-MM-DD dell'ultimo volo, '' se nessuno */
   last: string
 }
-export const totals = (list: Flight[]): Totals => ({
-  count: list.length,
-  minutes: list.reduce((s, f) => s + f.durationMin, 0),
-  last: list.reduce((m, f) => (f.date > m ? f.date : m), ''),
-})
+export function totals(list: Flight[]): Totals {
+  const distanceM = list.reduce((s, f) => s + (f.distanceM ?? 0), 0)
+  const climbM = list.reduce((s, f) => s + (f.maxHeightM ?? 0), 0)
+  return {
+    count: list.length,
+    minutes: list.reduce((s, f) => s + f.durationMin, 0),
+    distanceM,
+    climbM,
+    totalM: distanceM + climbM,
+    last: list.reduce((m, f) => (f.date > m ? f.date : m), ''),
+  }
+}
 
 /** Luoghi dove è stato un drone: quelli segnati a mano sul luogo più quelli dei suoi voli. */
 export function placesOfDrone(droneId: string, flights: Flight[], places: Place[]): Place[] {

@@ -15,8 +15,7 @@ interface Draft {
   place: string
   droneId: string
   durationMin: string
-  batteryPct: string
-  batteryId: string
+  distanceM: string
   maxHeightM: string
   notes: string
   problem: boolean
@@ -40,8 +39,7 @@ const toDraft = (f: Flight | null, listed: Place[], defaultDroneId: string): Dra
   place: f?.place ?? '',
   droneId: f ? (f.droneId ?? '') : defaultDroneId,
   durationMin: f ? String(f.durationMin) : '',
-  batteryPct: f?.batteryPct == null ? '' : String(f.batteryPct),
-  batteryId: f?.batteryId ?? '',
+  distanceM: f?.distanceM == null ? '' : String(f.distanceM),
   maxHeightM: f?.maxHeightM == null ? '' : String(f.maxHeightM),
   notes: f?.notes ?? '',
   problem: f?.problem ?? false,
@@ -56,8 +54,8 @@ function validate(d: Draft): Partial<Record<keyof Draft, string>> {
   else if (d.date > todayYmd()) e.date = 'La data è nel futuro: il logbook registra voli già fatti.'
   if (d.durationMin.trim() === '' || !(num(d.durationMin) > 0)) e.durationMin = 'Inserisci la durata in minuti (più di 0).'
   else if (num(d.durationMin) > 600) e.durationMin = 'Durata troppo lunga: controlla di averla scritta in minuti.'
-  if (d.batteryPct.trim() !== '' && !(num(d.batteryPct) >= 0 && num(d.batteryPct) <= 100)) e.batteryPct = 'Valore tra 0 e 100.'
-  if (d.maxHeightM.trim() !== '' && !(num(d.maxHeightM) >= 0 && num(d.maxHeightM) <= 10000)) e.maxHeightM = 'Inserisci un\'altezza valida in metri.'
+  if (d.distanceM.trim() !== '' && !(num(d.distanceM) >= 0 && num(d.distanceM) <= 1_000_000)) e.distanceM = 'Inserisci la distanza in metri (es. 1500).'
+  if (d.maxHeightM.trim() !== '' && !(num(d.maxHeightM) >= 0 && num(d.maxHeightM) <= 10000)) e.maxHeightM = 'Inserisci la quota in metri.'
   return e
 }
 
@@ -117,8 +115,7 @@ export function FlightSheet({
         placeId: linked?.id,
         droneId: drones.some((x) => x.id === d.droneId) ? d.droneId : undefined,
         durationMin: num(d.durationMin),
-        batteryPct: d.batteryPct.trim() === '' ? null : num(d.batteryPct),
-        batteryId: d.batteryId.trim(),
+        distanceM: d.distanceM.trim() === '' ? null : num(d.distanceM),
         maxHeightM: d.maxHeightM.trim() === '' ? null : num(d.maxHeightM),
         notes: d.notes.trim(),
         problem: d.problem,
@@ -242,20 +239,15 @@ export function FlightSheet({
             )}
           </Field>
         )}
+        <Field label="Durata *" suffix="min" error={errors.durationMin}>
+          {(p) => <input {...p} type="number" inputMode="decimal" min={1} required value={d.durationMin} onChange={(e) => set('durationMin', e.target.value)} />}
+        </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Durata *" suffix="min" error={errors.durationMin}>
-            {(p) => <input {...p} type="number" inputMode="decimal" min={1} required value={d.durationMin} onChange={(e) => set('durationMin', e.target.value)} />}
+          <Field label="Distanza percorsa" suffix="m" error={errors.distanceM} help="La trovi nel registro di volo dell'app del drone">
+            {(p) => <input {...p} type="number" inputMode="numeric" min={0} value={d.distanceM} onChange={(e) => set('distanceM', e.target.value)} />}
           </Field>
-          <Field label="Altezza massima" suffix="m" error={errors.maxHeightM} help="Categoria Open: max 120 m dal suolo">
+          <Field label="Quota massima" suffix="m" error={errors.maxHeightM} help="Categoria Open: max 120 m dal suolo">
             {(p) => <input {...p} type="number" inputMode="numeric" min={0} value={d.maxHeightM} onChange={(e) => set('maxHeightM', e.target.value)} />}
-          </Field>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Batteria usata" suffix="%" error={errors.batteryPct} help="Quanta carica hai consumato">
-            {(p) => <input {...p} type="number" inputMode="numeric" min={0} max={100} value={d.batteryPct} onChange={(e) => set('batteryPct', e.target.value)} />}
-          </Field>
-          <Field label="Quale batteria" help="Es. B1, B2">
-            {(p) => <input {...p} type="text" autoComplete="off" value={d.batteryId} onChange={(e) => set('batteryId', e.target.value)} />}
           </Field>
         </div>
         <div className="rounded-xl border border-line px-3 py-1">
