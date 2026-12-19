@@ -1,5 +1,9 @@
 # Skyplan
 
+> **Skyplan ha tre repository, con lo stesso codice dell'interfaccia:**
+> [skyplan](https://github.com/Cesa028/skyplan) (app per Windows, questa) · [skyplan-android](https://github.com/Cesa028/skyplan-android) (app per Android) · [skyplan-web](https://github.com/Cesa028/skyplan-web) (sito con funzioni limitate, [apri](https://cesa028.github.io/skyplan-web/)).
+> Installer pronto: sezione [Releases](https://github.com/Cesa028/skyplan/releases/latest).
+
 Pianificatore di voli con drone, pensato per un pilota di DJI Mini 5 Pro in zona Rimini (funziona per qualsiasi luogo).
 Scegli luogo e giorno: Skyplan mostra **ora per ora** se il meteo è entro i tuoi limiti (verde, giallo, rosso) e **spiega il motivo**.
 Dopo il volo lo registri nel logbook. È un'**app per Windows e per Android**, gratuita e open source, senza server propri:
