@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permessi della finestra principale: base, apertura link nel browser, stato finestra",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "opener:default",
+    "window-state:default"
+  ]
+}

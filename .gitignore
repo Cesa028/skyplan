@@ -1,0 +1,36 @@
+node_modules
+dist
+*.log
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Android
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+android/captures
+*.jks
+*.keystore
+keystore.properties
+
+# Windows (Tauri)
+src-tauri/target
+src-tauri/gen
+
+# Installer generati
+installer/output
+
+# Generati o personali (mai nel repository)
+.omc/
+docs/
+installer/output/
+*.apk
+android/local.properties
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/capacitor-cordova-android-plugins/
+release/

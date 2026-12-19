@@ -1,0 +1,242 @@
+@import 'tailwindcss';
+
+/* ---------- Token di design (stile Apple / HyperOS: vetro morbido, angoli grandi, un solo accento) ---------- */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #121214;
+  --glass: rgb(28 28 30 / 0.72);
+  --glass-strong: rgb(28 28 30 / 0.92);
+  --surface: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --surface-3: #3a3a3c;
+  --border: rgb(255 255 255 / 0.08);
+  --highlight: rgb(255 255 255 / 0.08);
+  --text: #f5f5f7;
+  --muted: #98989f;
+  --primary: #0a72ef;
+  --primary-strong: #3d92ff;
+  --on-primary: #ffffff;
+  --ok: #30d158;
+  --ok-bg: rgb(48 209 88 / 0.15);
+  --warn: #ff9f0a;
+  --on-warn: #1a1000;
+  --warn-bg: rgb(255 159 10 / 0.15);
+  --bad: #ff6961;
+  --bad-bg: rgb(255 69 58 / 0.16);
+  --info-bg: rgb(10 114 239 / 0.18);
+  --shadow-1: 0 0 0 0.5px rgb(255 255 255 / 0.04);
+  --shadow-2: 0 2px 6px rgb(0 0 0 / 0.4), 0 24px 56px rgb(0 0 0 / 0.55);
+  --scrim: rgb(0 0 0 / 0.5);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f2f2f7;
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-strong: rgb(255 255 255 / 0.92);
+  --surface: #ffffff;
+  --surface-2: #f2f2f7;
+  --surface-3: #e5e5ea;
+  --border: rgb(0 0 0 / 0.06);
+  --highlight: rgb(255 255 255 / 0.9);
+  --text: #1d1d1f;
+  --muted: #6c6c70;
+  --primary: #0071e3;
+  --primary-strong: #0058b0;
+  --on-primary: #ffffff;
+  --ok: #248a3d;
+  --ok-bg: rgb(36 138 61 / 0.1);
+  --warn: #a35200;
+  --on-warn: #ffffff;
+  --warn-bg: rgb(255 149 0 / 0.14);
+  --bad: #d70015;
+  --bad-bg: rgb(255 59 48 / 0.1);
+  --info-bg: rgb(0 113 227 / 0.09);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.04);
+  --shadow-2: 0 2px 6px rgb(0 0 0 / 0.08), 0 24px 56px rgb(0 0 0 / 0.16);
+  --scrim: rgb(0 0 0 / 0.3);
+}
+
+:root {
+  --r-card: 24px;
+  --r-inner: 16px;
+  --ease: cubic-bezier(0.22, 0.9, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --line-soft: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-glass-strong: var(--glass-strong);
+  --color-line: var(--border);
+  --color-line-soft: var(--line-soft);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-on-primary: var(--on-primary);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-warn: var(--warn);
+  --color-on-warn: var(--on-warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-bad: var(--bad);
+  --color-bad-bg: var(--bad-bg);
+  --color-info-bg: var(--info-bg);
+  --shadow-card: var(--shadow-1);
+  --shadow-pop: var(--shadow-2);
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', Inter, 'MiSans', 'Segoe UI', Roboto, system-ui, sans-serif;
+  --ease-out: var(--ease);
+}
+
+/* Materiale vetro: solo sui livelli che galleggiano (barre, schede, pannelli) */
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-1), inset 0 1px 0 var(--highlight);
+}
+.glass-strong {
+  background: var(--glass-strong);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-2), inset 0 1px 0 var(--highlight);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .glass {
+    background: var(--glass-strong);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-strong {
+    background: var(--glass-strong);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  min-height: 100dvh;
+  letter-spacing: -0.003em;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+button,
+a,
+[role='button'],
+input[type='checkbox'],
+select {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary) 70%, transparent);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* Il contenitore principale riceve il focus a ogni cambio schermata (lettori di schermo): niente anello visibile */
+main:focus,
+main:focus-visible {
+  outline: none;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Finestre modali (dialog nativo): ingresso dal basso su telefono */
+dialog.sheet {
+  background: transparent;
+  padding: 0;
+  margin: auto auto 0;
+  max-width: 100%;
+  width: 100%;
+  max-height: 92dvh;
+  border: 0;
+  color: inherit;
+}
+dialog.sheet::backdrop {
+  background: var(--scrim);
+  backdrop-filter: blur(6px);
+}
+dialog.sheet[open] > .sheet-panel {
+  animation: sheet-in 420ms var(--spring);
+}
+@media (min-width: 640px) {
+  dialog.sheet {
+    margin: auto;
+    max-width: 34rem;
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(40px) scale(0.98);
+    opacity: 0;
+  }
+}
+
+.fade-in {
+  animation: fade-in 280ms var(--ease-out);
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+  border-radius: var(--r-inner);
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
