@@ -6,7 +6,20 @@ import type { Place } from '../lib/types'
 import { useApp } from '../hooks/useApp'
 import { Banner, Button, Sheet, cx, inputCls } from './ui'
 
-export function PlaceSheet({ open, onClose, title = 'Scegli il luogo', intro }: { open: boolean; onClose: () => void; title?: string; intro?: string }) {
+export function PlaceSheet({
+  open,
+  onClose,
+  title = 'Scegli il luogo',
+  intro,
+  onPick,
+}: {
+  open: boolean
+  onClose: () => void
+  title?: string
+  intro?: string
+  /** Al posto di "apri il meteo di questo luogo" (es. aggiungerlo a una lista) */
+  onPick?: (p: Place) => void | Promise<void>
+}) {
   const { places, selectPlace, currentPlace } = useApp()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<Place[]>([])
@@ -50,7 +63,8 @@ export function PlaceSheet({ open, onClose, title = 'Scegli il luogo', intro }: 
   }, [query])
 
   const choose = async (p: Place) => {
-    await selectPlace(p)
+    if (onPick) await onPick(places.find((x) => x.id === p.id) ?? p)
+    else await selectPlace(p)
     onClose()
   }
 

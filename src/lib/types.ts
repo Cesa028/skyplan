@@ -59,6 +59,8 @@ export interface HourEvaluation {
   worstRatio: number
 }
 
+export type PlaceListKind = 'wish' | 'visited'
+
 export interface Place {
   /** "lat,lon" arrotondati a 4 decimali */
   id: string
@@ -67,6 +69,10 @@ export interface Place {
   lat: number
   lon: number
   favorite: boolean
+  /** Lista personale: luogo da visitare o già visitato */
+  list?: PlaceListKind
+  /** YYYY-MM-DD: quando è stato visitato (solo per list = 'visited') */
+  visitedOn?: string
   /** Nota dell'utente sullo spazio aereo, es. "vicino all'aeroporto: serve autorizzazione" */
   note: string
   /** Ultima modifica (ms), per la sincronizzazione */

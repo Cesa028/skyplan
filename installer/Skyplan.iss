@@ -1,7 +1,7 @@
 ﻿; Installer di Skyplan per Windows — Inno Setup 6.
 ; Compilare dopo "npx tauri build --no-bundle":  ISCC.exe installer\Skyplan.iss
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.2.0"
 #endif
 #define AppName "Skyplan"
 #define AppExe "Skyplan.exe"
@@ -56,8 +56,15 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; Aggiornamento dall'app: installazione silenziosa con /RELAUNCH=1, poi riapre Skyplan
+Filename: "{app}\{#AppExe}"; Flags: nowait; Check: Relaunch
 
 [Code]
+function Relaunch: Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;
+
 const
   WebView2Key = 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
 

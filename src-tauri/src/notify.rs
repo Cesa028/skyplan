@@ -32,6 +32,23 @@ pub fn schedule_reminder_notifications(items: Vec<Planned>) -> Result<(), String
   }
 }
 
+/// Notifica subito (es. "è disponibile una nuova versione").
+#[tauri::command]
+pub fn show_notification(title: String, body: String) -> Result<(), String> {
+  if title.chars().count() > 200 || body.chars().count() > 500 {
+    return Err("Notifica non valida".into());
+  }
+  #[cfg(windows)]
+  {
+    win::show(&title, &body).map_err(|e| format!("Notifiche di Windows non disponibili: {e}"))
+  }
+  #[cfg(not(windows))]
+  {
+    let _ = (title, body);
+    Ok(())
+  }
+}
+
 /// Collega le notifiche della finestra a Skyplan (nome e icona giusti).
 pub fn set_app_id() {
   #[cfg(windows)]
@@ -55,6 +72,21 @@ mod win {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&apos;")
   }
 
+  fn toast_xml(title: &str, body: &str) -> windows::core::Result<XmlDocument> {
+    let xml = XmlDocument::new()?;
+    xml.LoadXml(&HSTRING::from(format!(
+      r#"<toast><visual><binding template="ToastGeneric"><text>{}</text><text>{}</text></binding></visual></toast>"#,
+      esc(title),
+      esc(body)
+    )))?;
+    Ok(xml)
+  }
+
+  pub fn show(title: &str, body: &str) -> windows::core::Result<()> {
+    let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(super::AUMID))?;
+    notifier.Show(&windows::UI::Notifications::ToastNotification::CreateToastNotification(&toast_xml(title, body)?)?)
+  }
+
   pub fn schedule(items: &[super::Planned]) -> windows::core::Result<()> {
     let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(super::AUMID))?;
     let existing = notifier.GetScheduledToastNotifications()?;
@@ -70,12 +102,7 @@ mod win {
     }
     let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
     for it in items.iter().filter(|i| i.at > now_ms + 5_000) {
-      let xml = XmlDocument::new()?;
-      xml.LoadXml(&HSTRING::from(format!(
-        r#"<toast><visual><binding template="ToastGeneric"><text>{}</text><text>{}</text></binding></visual></toast>"#,
-        esc(&it.title),
-        esc(&it.body)
-      )))?;
+      let xml = toast_xml(&it.title, &it.body)?;
       let when = DateTime { UniversalTime: it.at * 10_000 + EPOCH_DIFF };
       let toast = ScheduledToastNotification::CreateScheduledToastNotification(&xml, when)?;
       toast.SetGroup(&HSTRING::from(GROUP))?;

@@ -5,6 +5,7 @@
  */
 import type { Flight, Place, Reminder, ReminderKind, Settings, SpeedUnit, ThemeChoice, Thresholds, Tombstone } from './types'
 import { DEFAULT_THRESHOLDS } from './evaluate'
+import { isValidYmd } from './time'
 
 const MAX_TEXT = 2000
 const MAX_ITEMS = 20_000
@@ -29,6 +30,8 @@ export function cleanPlace(v: unknown): Place | null {
     lat,
     lon,
     favorite: v.favorite === true,
+    list: v.list === 'wish' || v.list === 'visited' ? v.list : undefined,
+    visitedOn: v.list === 'visited' && typeof v.visitedOn === 'string' && isValidYmd(v.visitedOn) ? v.visitedOn : undefined,
     note: str(v.note),
     updatedAt: stamp(v.updatedAt),
   }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CalendarClock, ChevronDown, CloudOff, Compass, MapPin, RefreshCw, Star, X } from 'lucide-react'
+import { CalendarClock, CheckCircle2, ChevronDown, CloudOff, Compass, Flag, MapPin, RefreshCw, Star, X } from 'lucide-react'
 import { AirspaceNotice, PlaceNote } from '../components/AirspaceNotice'
 import { AmCompareCard } from '../components/AmCompareCard'
 import { DflightLoginHint } from '../components/DflightCard'
@@ -7,8 +7,10 @@ import { DayPicker } from '../components/DayPicker'
 import { HourList } from '../components/HourList'
 import { KpCard, SummaryCard, SunCard } from '../components/PlanCards'
 import { WebLimitBanner } from '../components/InstallPrompt'
+import { UpdateBanner } from '../components/UpdateCard'
 import { PlaceSheet } from '../components/PlaceSheet'
-import { Banner, Button, Card, IconButton, LargeTitle, SectionTitle, Skeleton, Toggle, cx } from '../components/ui'
+import { Banner, Button, Card, IconButton, LargeTitle, SectionTitle, Sheet, Skeleton, Toggle, cx } from '../components/ui'
+import type { PlaceListKind } from '../lib/types'
 import { useApp } from '../hooks/useApp'
 import { usePlanData } from '../hooks/usePlanData'
 import { remindersNeedingAttention, reminderStatus, REMINDER_LABELS } from '../lib/reminders'
@@ -21,6 +23,7 @@ export function PlanScreen({ navigate }: { navigate: (to: string) => void }) {
   const [ymd, setYmd] = useState(todayYmd())
   const [placeOpen, setPlaceOpen] = useState(false)
   const [showAll, setShowAll] = useState(false)
+  const [listOpen, setListOpen] = useState(false)
   const data = usePlanData(currentPlace, ymd, settings)
   const timeZone = data.forecast?.timezone ?? 'Europe/Rome'
 
@@ -43,6 +46,17 @@ export function PlanScreen({ navigate }: { navigate: (to: string) => void }) {
     app.toast(favorite ? `${currentPlace.name} aggiunto ai preferiti` : `${currentPlace.name} tolto dai preferiti`)
   }
 
+  const setList = (list: PlaceListKind | undefined) => {
+    setListOpen(false)
+    if (list === currentPlace.list) return
+    void app.upsertPlace({ ...currentPlace, list, visitedOn: list === 'visited' ? todayYmd() : undefined })
+    app.toast(
+      list === 'wish' ? `${currentPlace.name} aggiunto ai luoghi da visitare` : list === 'visited' ? `${currentPlace.name} segnato come visitato` : `${currentPlace.name} tolto dalle liste`,
+      { action: { label: 'Vedi', run: () => navigate('luoghi') } },
+    )
+  }
+  const ListIcon = currentPlace.list === 'visited' ? CheckCircle2 : Flag
+
   const visibleHours = showAll ? data.hours : data.hours.filter((h) => !h.isNight)
   const due = remindersNeedingAttention(app.reminders, todayYmd())
 
@@ -52,6 +66,13 @@ export function PlanScreen({ navigate }: { navigate: (to: string) => void }) {
       <LargeTitle
         subtitle={<>{formatDayLong(ymd)}{currentPlace.region ? ` · ${currentPlace.region}` : ''}</>}
         action={
+          <div className="flex gap-2">
+          <IconButton
+            icon={ListIcon}
+            label={currentPlace.list === 'visited' ? 'Luogo visitato: cambia lista' : currentPlace.list === 'wish' ? 'Luogo da visitare: cambia lista' : 'Aggiungi alle liste dei luoghi'}
+            onClick={() => setListOpen(true)}
+            className={cx('!size-12 border border-line bg-surface shadow-card', currentPlace.list === 'visited' ? '!text-ok' : currentPlace.list === 'wish' ? '!text-primary [&_svg]:fill-current' : '')}
+          />
           <IconButton
             icon={Star}
             label={currentPlace.favorite ? 'Togli dai preferiti' : 'Aggiungi ai preferiti'}
@@ -59,6 +80,7 @@ export function PlanScreen({ navigate }: { navigate: (to: string) => void }) {
             onClick={toggleFavorite}
             className={cx('!size-12 border border-line bg-surface shadow-card', currentPlace.favorite ? '!text-warn [&_svg]:fill-current' : '')}
           />
+          </div>
         }
       >
         <button
@@ -75,6 +97,8 @@ export function PlanScreen({ navigate }: { navigate: (to: string) => void }) {
       </LargeTitle>
 
       <DayPicker value={ymd} onChange={setYmd} onLocked={() => app.toast(LOCKED_MESSAGE, { tone: 'info' })} />
+
+      <UpdateBanner />
 
       {due.length > 0 && (
         <Banner
@@ -181,6 +205,23 @@ export function PlanScreen({ navigate }: { navigate: (to: string) => void }) {
       </p>
 
       <PlaceSheet open={placeOpen} onClose={() => setPlaceOpen(false)} />
+
+      <Sheet open={listOpen} onClose={() => setListOpen(false)} title={`${currentPlace.name}: liste`}>
+        <div className="flex flex-col gap-3">
+          <Button variant={currentPlace.list === 'wish' ? 'primary' : 'secondary'} icon={Flag} onClick={() => setList('wish')}>
+            Da visitare
+          </Button>
+          <Button variant={currentPlace.list === 'visited' ? 'primary' : 'secondary'} icon={CheckCircle2} onClick={() => setList('visited')}>
+            Visitato
+          </Button>
+          {currentPlace.list && (
+            <Button icon={X} onClick={() => setList(undefined)}>
+              Togli dalle liste
+            </Button>
+          )}
+          <p className="text-sm text-muted">Trovi le liste nella sezione Luoghi.</p>
+        </div>
+      </Sheet>
     </div>
   )
 }

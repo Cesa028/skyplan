@@ -2,6 +2,7 @@ mod dflight;
 mod google;
 mod meteoam;
 mod notify;
+mod updater;
 
 pub fn run() {
   tauri::Builder::default()
@@ -40,6 +41,8 @@ pub fn run() {
       google::google_sign_out,
       meteoam::meteoam_forecast,
       notify::schedule_reminder_notifications,
+      notify::show_notification,
+      updater::install_update,
       dflight::open_dflight,
       dflight::dflight_saved_user,
       dflight::dflight_save_credentials,

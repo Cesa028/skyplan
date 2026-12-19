@@ -11,7 +11,9 @@ import { todayYmd } from '../lib/time'
 import type { SpeedUnit, ThemeChoice, Thresholds } from '../lib/types'
 import { kmhToUnit, unitLabel, unitToKmh } from '../lib/units'
 
-export const APP_VERSION = '1.1.0'
+export { APP_VERSION } from '../lib/version'
+import { APP_VERSION } from '../lib/version'
+import { UpdateCard } from '../components/UpdateCard'
 
 export function SettingsScreen() {
   return (
@@ -28,6 +30,7 @@ export function SettingsScreen() {
           <DflightCard />
           <PlacesCard />
           <DataCard />
+          <UpdateCard />
           <AboutCard />
         </div>
       </div>
@@ -214,7 +217,7 @@ function PlacesCard() {
                 icon={Trash2}
                 label={`Togli ${p.name} dai preferiti`}
                 onClick={async () => {
-                  if (p.id === currentPlace.id) await upsertPlace({ ...p, favorite: false })
+                  if (p.id === currentPlace.id || p.list) await upsertPlace({ ...p, favorite: false })
                   else await removePlace(p.id)
                   toast(`${p.name} tolto dai preferiti`, { tone: 'info', action: { label: 'Annulla', run: () => void upsertPlace(p) } })
                 }}
@@ -338,7 +341,7 @@ function AboutCard() {
         I dati restano sul dispositivo. Se accedi con Google, una copia viene salvata nella cartella nascosta di Skyplan nel{' '}
         <strong className="text-fg">tuo</strong> Google Drive: nessun altro server la riceve. Le altre richieste in rete sono: le coordinate
         del luogo scelto a Open-Meteo per il meteo, il nome cercato al servizio di ricerca luoghi di Open-Meteo e il download dei dati Kp
-        pubblici da NOAA.
+        pubblici da NOAA. Nelle app, a ogni apertura, Skyplan chiede a GitHub qual è l'ultima versione (senza inviare dati tuoi).
       </p>
       <h3 className="mt-3 text-sm font-semibold">Fonti e crediti</h3>
       <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-muted">

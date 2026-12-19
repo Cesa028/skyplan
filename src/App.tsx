@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CalendarClock, CloudSun, Lock, NotebookPen, Settings as SettingsIcon, X, type LucideIcon } from 'lucide-react'
+import { CalendarClock, CloudSun, MapPinned, Lock, NotebookPen, Settings as SettingsIcon, X, type LucideIcon } from 'lucide-react'
 import { InstallButton, LockedScreen } from './components/InstallPrompt'
 import { LockGate } from './components/LockGate'
 import { LockInvite } from './components/LockInvite'
@@ -10,14 +10,17 @@ import { remindersNeedingAttention } from './lib/reminders'
 import { todayYmd } from './lib/time'
 import { isLimited } from './lib/webLimits'
 import { LogbookScreen } from './screens/LogbookScreen'
+import { PlacesScreen } from './screens/PlacesScreen'
+import { checkForUpdate } from './lib/updates'
 import { PlanScreen } from './screens/PlanScreen'
 import { RemindersScreen } from './screens/RemindersScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 
-type Route = 'pianifica' | 'logbook' | 'promemoria' | 'impostazioni'
+type Route = 'pianifica' | 'luoghi' | 'logbook' | 'promemoria' | 'impostazioni'
 
 const TABS: { route: Route; label: string; icon: LucideIcon }[] = [
   { route: 'pianifica', label: 'Pianifica', icon: CloudSun },
+  { route: 'luoghi', label: 'Luoghi', icon: MapPinned },
   { route: 'logbook', label: 'Logbook', icon: NotebookPen },
   { route: 'promemoria', label: 'Promemoria', icon: CalendarClock },
   { route: 'impostazioni', label: 'Impostazioni', icon: SettingsIcon },
@@ -47,13 +50,18 @@ function Shell() {
   const mainRef = useRef<HTMLElement>(null)
   const dueCount = remindersNeedingAttention(reminders, todayYmd()).length
 
+  // A ogni apertura (dopo lo sblocco) controlla se c'è una versione nuova dell'app
+  useEffect(() => {
+    if (ready) void checkForUpdate(true)
+  }, [ready])
+
   // Al cambio di schermata: torna in cima e sposta il focus sul contenuto (lettori di schermo)
   useEffect(() => {
     window.scrollTo({ top: 0 })
     mainRef.current?.focus({ preventScroll: true })
   }, [route])
 
-  // Alt+1…4 per cambiare schermata
+  // Alt+1…5 per cambiare schermata
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const i = Number(e.key) - 1
@@ -121,6 +129,7 @@ function Shell() {
         {!ready ? null : (
           <div key={route} className="fade-in">
             {route === 'pianifica' && <PlanScreen navigate={navigate} />}
+            {route === 'luoghi' && <PlacesScreen navigate={navigate} />}
             {route === 'logbook' &&
               (isLimited ? (
                 <LockedScreen title="Logbook" icon={NotebookPen}>

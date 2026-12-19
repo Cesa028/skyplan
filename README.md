@@ -20,8 +20,11 @@ i dati stanno sul dispositivo e, se accedi con Google, una copia si sincronizza 
   e una **nota modificabile per ogni luogo** (es. "zona vicina all'aeroporto: serve autorizzazione").
 - **Logbook**: data, ora, luogo, durata, batteria usata (% e quale batteria), altezza massima, note, eventuale problema.
   Aggiunta e modifica in una finestra, eliminazione con "Annulla", **esportazione e importazione CSV** (separatore `;`, si apre in Excel).
-- **Promemoria**: scadenze di assicurazione, registrazione operatore D-Flight e attestato. L'app avvisa **solo al suo interno**
-  (banner in Pianifica e pallino sulla scheda) quando mancano 30 giorni o meno. Nessuna notifica push.
+- **Luoghi**: due liste personali, "Da visitare" e "Visitati" (con la data), sincronizzate con Google Drive. Si aggiungono dalla
+  sezione Luoghi o con la bandierina accanto al nome del luogo in Pianifica.
+- **Promemoria**: scadenze di assicurazione, registrazione operatore D-Flight e attestato. L'app avvisa al suo interno
+  (banner in Pianifica e pallino sulla scheda) quando mancano 30 giorni o meno e, nelle app, con una **notifica di sistema
+  il giorno prima alle 9**, anche ad app chiusa (`src/lib/reminderNotify.ts`).
 - **Impostazioni**: account Google e sincronizzazione, sicurezza (blocco con impronta o volto su Android, con passkey su Windows),
   soglie, unità del vento (km/h o m/s), tema (scuro, chiaro, sistema), preferiti, backup JSON, cancellazione di tutti i dati,
   informazioni e crediti.
@@ -52,9 +55,13 @@ Le app si scaricano dalla pagina **Releases** del repository GitHub (quando verr
   SmartScreen può mostrare "Windows ha protetto il PC": clicca *Ulteriori informazioni* → *Esegui comunque*.
   Serve Microsoft Edge WebView2 (già presente in Windows 11; l'installer avvisa se manca). Alla disinstallazione ti chiede
   se cancellare anche i dati.
-- **Android 8 o successivo**: `Skyplan-<versione>-android.apk`. Non è sul Play Store (costerebbe 25 $): apri l'APK sul telefono
+- **Android 8 o successivo**: `Skyplan-<versione>.apk`. Non è sul Play Store (costerebbe 25 $): apri l'APK sul telefono
   e consenti l'installazione da questa fonte. Gli aggiornamenti si installano sopra, senza perdere i dati, perché sono firmati
   sempre con la stessa chiave.
+- **Aggiornamenti**: dalla 1.2.0 le app controllano GitHub a ogni apertura; se c'è una versione nuova arriva una notifica e
+  in Impostazioni → Aggiornamenti (e in Pianifica) compare "Aggiorna". Il file viene scaricato solo dalla release ufficiale e
+  installato solo se dimensione e impronta SHA-256 coincidono con quelle pubblicate da GitHub (`src/lib/updates.ts`,
+  `src-tauri/src/updater.rs`, `UpdaterPlugin.java`). Su Windows l'app si chiude e si riapre aggiornata.
 
 ## Sviluppo
 

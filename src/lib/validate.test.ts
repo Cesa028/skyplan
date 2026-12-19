@@ -55,3 +55,10 @@ describe('pulsante "Installa l\'app"', async () => {
     expect(visitorDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15')).toBe('other')
   })
 })
+
+describe('liste dei luoghi', () => {
+  it('tiene lista e data di visita valide e scarta il resto', () => {
+    expect(cleanPlace({ id: 'a', name: 'X', lat: 44, lon: 12, list: 'visited', visitedOn: '2026-12-19' })).toMatchObject({ list: 'visited', visitedOn: '2026-12-19' })
+    expect(cleanPlace({ id: 'a', name: 'X', lat: 44, lon: 12, list: 'boh', visitedOn: 'ieri' })).toMatchObject({ list: undefined, visitedOn: undefined })
+  })
+})
