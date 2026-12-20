@@ -1,6 +1,7 @@
 /** Componenti di base dell'interfaccia, tutti basati sui token di index.css. */
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { AlertTriangle, CheckCircle2, Info, Loader2, X, XCircle, type LucideIcon } from 'lucide-react'
+import { pushBack } from '../lib/backStack'
 import type { Status } from '../lib/types'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
@@ -226,13 +227,54 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
 
 export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ y: number; t: number; dy: number } | null>(null)
   const titleId = useId()
+  // L'ultima onClose ricevuta, così il gesto indietro chiama sempre quella giusta
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   useEffect(() => {
     const d = ref.current
     if (!d) return
     if (open && !d.open) d.showModal()
     if (!open && d.open) d.close()
   }, [open])
+  // Gesto / tasto indietro di Android: chiude questa finestra
+  useEffect(() => (open ? pushBack(() => closeRef.current()) : undefined), [open])
+
+  // Trascinare verso il basso dalla lineetta (o dal titolo) chiude la finestra
+  const onDragStart = (e: ReactPointerEvent<HTMLDivElement>) => {
+    // Solo sul telefono: su schermi larghi la finestra è centrata e si chiude con la X
+    if ((e.target as HTMLElement).closest('button') || e.button !== 0 || window.matchMedia('(min-width: 640px)').matches) return
+    drag.current = { y: e.clientY, t: performance.now(), dy: 0 }
+    e.currentTarget.setPointerCapture(e.pointerId)
+    if (panel.current) panel.current.style.transition = 'none'
+  }
+  const onDragMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const g = drag.current
+    if (!g || !panel.current) return
+    g.dy = Math.max(0, e.clientY - g.y)
+    panel.current.style.transform = `translateY(${g.dy}px)`
+  }
+  const onDragEnd = () => {
+    const g = drag.current
+    const p = panel.current
+    drag.current = null
+    if (!g || !p) return
+    const speed = g.dy / Math.max(1, performance.now() - g.t) // px/ms
+    const shouldClose = g.dy > Math.min(140, p.offsetHeight * 0.25) || (g.dy > 30 && speed > 0.6)
+    p.style.transition = 'transform 220ms var(--ease-out)'
+    if (shouldClose) {
+      p.style.transform = `translateY(${p.offsetHeight}px)`
+      window.setTimeout(() => {
+        p.style.transform = ''
+        p.style.transition = ''
+        closeRef.current()
+      }, 200)
+    } else p.style.transform = ''
+  }
+  const dragProps = { onPointerDown: onDragStart, onPointerMove: onDragMove, onPointerUp: onDragEnd, onPointerCancel: onDragEnd }
+
   return (
     <dialog
       ref={ref}
@@ -246,13 +288,17 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       onClick={(e) => e.target === ref.current && onClose()}
     >
       {open && (
-        <div className="sheet-panel glass-strong flex max-h-[92dvh] flex-col rounded-t-[32px] sm:rounded-[32px]">
-          <div className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-surface-3 sm:hidden" aria-hidden />
-          <div className="flex items-center justify-between gap-2 px-6 pt-4 pb-2">
-            <h2 id={titleId} className="text-[22px] font-bold tracking-tight">
-              {title}
-            </h2>
-            <IconButton icon={X} label="Chiudi (Esc)" onClick={onClose} />
+        <div ref={panel} className="sheet-panel glass-strong flex max-h-[92dvh] flex-col rounded-t-[32px] sm:rounded-[32px]">
+          <div {...dragProps} className="sheet-grip touch-none sm:touch-auto">
+            <div className="mx-auto flex h-5 items-end justify-center sm:hidden" title="Trascina giù per chiudere" aria-hidden>
+              <div className="h-1.5 w-10 rounded-full bg-surface-3" />
+            </div>
+            <div className="flex items-center justify-between gap-2 px-6 pt-4 pb-2">
+              <h2 id={titleId} className="text-[22px] font-bold tracking-tight">
+                {title}
+              </h2>
+              <IconButton icon={X} label="Chiudi (Esc)" onClick={onClose} />
+            </div>
           </div>
           <div className="flex-1 overflow-y-auto px-6 py-3">{children}</div>
           {footer && <div className="flex flex-wrap justify-end gap-2 px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>}
