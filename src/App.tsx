@@ -11,7 +11,7 @@ import { todayYmd } from './lib/time'
 import { isLimited } from './lib/webLimits'
 import { LogbookScreen } from './screens/LogbookScreen'
 import { PlacesScreen } from './screens/PlacesScreen'
-import { checkForUpdate } from './lib/updates'
+import { startUpdateChecks } from './lib/updates'
 import { PlanScreen } from './screens/PlanScreen'
 import { DronesScreen } from './screens/DronesScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
@@ -52,9 +52,9 @@ function Shell() {
   const mainRef = useRef<HTMLElement>(null)
   const dueCount = remindersNeedingAttention(reminders, todayYmd()).length + dronesNeedingAttention(drones, todayYmd()).length
 
-  // A ogni apertura (dopo lo sblocco) controlla se c'è una versione nuova dell'app
+  // Dopo lo sblocco controlla se c'è una versione nuova dell'app, e di nuovo quando torna in primo piano
   useEffect(() => {
-    if (ready) void checkForUpdate(true)
+    if (ready) startUpdateChecks()
   }, [ready])
 
   // Al cambio di schermata: torna in cima e sposta il focus sul contenuto (lettori di schermo)

@@ -127,6 +127,34 @@ export async function checkForUpdate(silent = false): Promise<void> {
   }
 }
 
+// ---------- Controlli automatici ----------
+// Su Android l'app resta in memoria: riaprirla dalla home non la riavvia, quindi non basta controllare
+// all'avvio. Si controlla anche quando torna in primo piano (al massimo ogni 10 minuti) e, se il primo
+// controllo fallisce (rete non ancora pronta), si riprova poco dopo.
+const RECHECK_MS = 10 * 60 * 1000
+const RETRY_MS = 30 * 1000
+let lastCheck = 0
+let started = false
+
+async function autoCheck() {
+  if (state.kind === 'available' || state.kind === 'installing') return
+  lastCheck = Date.now()
+  await checkForUpdate(true)
+}
+
+/** Avvia i controlli automatici (una volta sola, dopo lo sblocco dell'app). */
+export function startUpdateChecks(): void {
+  if (!updatesSupported || started) return
+  started = true
+  void autoCheck().then(() => {
+    if (state.kind === 'idle') window.setTimeout(() => void autoCheck(), RETRY_MS)
+  })
+  document.addEventListener('visibilitychange', () => {
+    // Se l'ultimo controllo non è riuscito (state idle) si riprova subito, altrimenti ogni 10 minuti
+    if (document.visibilityState === 'visible' && (state.kind === 'idle' || Date.now() - lastCheck > RECHECK_MS)) void autoCheck()
+  })
+}
+
 /** Scarica, verifica e installa. Su Windows l'app si chiude e si riapre aggiornata; su Android parte l'installazione di sistema. */
 export async function installUpdate(update: AppUpdate): Promise<void> {
   set({ kind: 'installing', update })
