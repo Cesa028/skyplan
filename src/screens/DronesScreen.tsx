@@ -88,7 +88,7 @@ function DroneRow({ drone, flights, onOpen }: { drone: Drone; flights: Flight[];
     <button
       type="button"
       onClick={onOpen}
-      className="w-full rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card transition duration-150 hover:border-muted/60 active:scale-[0.99]"
+      className="w-full liquid liquid-flat liquid-card rounded-2xl p-3.5 text-left transition duration-150 hover:bg-surface-2 active:scale-[0.99]"
     >
       <span className="flex items-start gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-info-bg">

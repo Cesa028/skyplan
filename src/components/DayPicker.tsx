@@ -43,7 +43,7 @@ export function DayPicker({ value, onChange, onLocked }: { value: string; onChan
             title={locked ? "Disponibile nell'app" : undefined}
             className={cx(
               'flex min-h-14 min-w-[4.75rem] shrink-0 flex-col items-center justify-center rounded-[20px] px-3 transition duration-300 active:scale-95',
-              selected ? 'bg-primary text-on-primary' : 'border border-line bg-surface text-fg shadow-card hover:bg-surface-2',
+              selected ? 'liquid liquid-tinted text-on-primary' : 'liquid text-fg hover:bg-surface-3',
               locked && 'opacity-60',
             )}
           >

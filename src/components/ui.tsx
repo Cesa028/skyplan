@@ -10,8 +10,8 @@ export { cx }
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-primary text-on-primary hover:bg-primary-strong shadow-card',
-  secondary: 'bg-surface-2 text-fg hover:bg-surface-3',
+  primary: 'liquid liquid-tinted text-on-primary hover:bg-white/15',
+  secondary: 'liquid text-fg hover:bg-surface-3',
   ghost: 'text-fg hover:bg-surface-2',
   danger: 'bg-bad-bg text-bad hover:bg-bad hover:text-white',
 }
@@ -63,7 +63,7 @@ export function IconButton({ icon: Icon, label, className, ...rest }: ButtonHTML
 
 export function Card({ className, children, as: Tag = 'section', ...rest }: { className?: string; children: ReactNode; as?: 'section' | 'div' | 'article' } & Record<string, unknown>) {
   return (
-    <Tag {...rest} className={cx('rounded-3xl border border-line bg-surface p-5 shadow-card', className)}>
+    <Tag {...rest} className={cx('liquid liquid-flat liquid-card rounded-3xl p-5', className)}>
       {children}
     </Tag>
   )
@@ -114,7 +114,7 @@ export function Banner({ tone = 'info', title, children, action, role }: { tone?
   const t = TONES[tone]
   const iconColor = tone === 'warn' ? 'text-warn' : tone === 'error' ? 'text-bad' : tone === 'success' ? 'text-ok' : 'text-primary'
   return (
-    <div role={role} className={cx('fade-in flex gap-3 rounded-3xl border p-4 text-sm backdrop-blur-xl', t.cls)}>
+    <div role={role} className={cx('fade-in liquid liquid-flat liquid-clear flex gap-3 rounded-3xl border p-4 text-sm', t.cls)}>
       <t.icon className={cx('mt-0.5 size-5 shrink-0', iconColor)} aria-hidden />
       <div className="min-w-0 flex-1">
         {title && <p className="font-semibold">{title}</p>}
@@ -127,7 +127,7 @@ export function Banner({ tone = 'info', title, children, action, role }: { tone?
 
 export function EmptyState({ icon: Icon, title, children, action }: { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="fade-in flex flex-col items-center rounded-3xl border border-line bg-surface px-6 py-12 text-center shadow-card">
+    <div className="fade-in liquid liquid-flat liquid-card flex flex-col items-center rounded-3xl px-6 py-12 text-center">
       <div className="mb-4 flex size-16 items-center justify-center rounded-[22px] bg-info-bg">
         <Icon className="size-7 text-primary" aria-hidden />
       </div>
@@ -203,7 +203,7 @@ export function Toggle({ checked, onChange, label, description }: { checked: boo
 
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-full bg-surface-2 p-1">
+    <div role="radiogroup" aria-label={label} className="liquid inline-flex rounded-full p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -288,7 +288,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       onClick={(e) => e.target === ref.current && onClose()}
     >
       {open && (
-        <div ref={panel} className="sheet-panel glass-strong flex max-h-[92dvh] flex-col rounded-t-[32px] sm:rounded-[32px]">
+        <div ref={panel} className="sheet-panel liquid liquid-strong liquid-flat flex max-h-[92dvh] flex-col rounded-t-[32px] sm:rounded-[32px]">
           <div {...dragProps} className="sheet-grip touch-none sm:touch-auto">
             <div className="mx-auto flex h-5 items-end justify-center sm:hidden" title="Trascina giù per chiudere" aria-hidden>
               <div className="h-1.5 w-10 rounded-full bg-surface-3" />

@@ -84,7 +84,7 @@ function Shell() {
 
       <nav
         aria-label="Sezioni"
-        className="glass-strong fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 rounded-full p-1.5 lg:inset-x-auto lg:top-4 lg:bottom-4 lg:left-4 lg:flex lg:w-60 lg:flex-col lg:rounded-[32px] lg:p-3"
+        className="liquid fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 rounded-full p-1.5 lg:inset-x-auto lg:top-4 lg:bottom-4 lg:left-4 lg:flex lg:w-60 lg:flex-col lg:rounded-[32px] lg:p-3"
       >
         <div className="hidden items-center gap-3 px-3 pt-4 pb-6 lg:flex">
           <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" className="size-10 rounded-[10px] shadow-card" />
@@ -175,7 +175,7 @@ function Toasts() {
         <div
           key={t.id}
           className={cx(
-            'fade-in glass-strong pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-full py-2.5 pr-3 pl-5 text-sm',
+            'fade-in liquid liquid-strong pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-full py-2.5 pr-3 pl-5 text-sm',
             t.tone === 'error' && 'ring-1 ring-bad/50',
           )}
         >

@@ -74,14 +74,14 @@ export function PlanScreen({ navigate }: { navigate: (to: string) => void }) {
             icon={ListIcon}
             label={currentPlace.list === 'visited' ? 'Luogo visitato: cambia lista' : currentPlace.list === 'wish' ? 'Luogo da visitare: cambia lista' : 'Aggiungi alle liste dei luoghi'}
             onClick={() => setListOpen(true)}
-            className={cx('!size-12 border border-line bg-surface shadow-card', currentPlace.list === 'visited' ? '!text-ok' : currentPlace.list === 'wish' ? '!text-primary [&_svg]:fill-current' : '')}
+            className={cx('liquid !size-12', currentPlace.list === 'visited' ? '!text-ok' : currentPlace.list === 'wish' ? '!text-primary [&_svg]:fill-current' : '')}
           />
           <IconButton
             icon={Star}
             label={currentPlace.favorite ? 'Togli dai preferiti' : 'Aggiungi ai preferiti'}
             aria-pressed={currentPlace.favorite}
             onClick={toggleFavorite}
-            className={cx('!size-12 border border-line bg-surface shadow-card', currentPlace.favorite ? '!text-warn [&_svg]:fill-current' : '')}
+            className={cx('liquid !size-12', currentPlace.favorite ? '!text-warn [&_svg]:fill-current' : '')}
           />
           </div>
         }

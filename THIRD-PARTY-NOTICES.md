@@ -16,6 +16,9 @@
 | tauri-plugin-opener, window-state, single-instance | 2.x | MIT o Apache-2.0 | link, posizione finestra, istanza unica |
 | reqwest, tokio, serde, url, base64, sha2, getrandom, tiny_http, keyring | varie | MIT o Apache-2.0 | accesso Google su Windows (lato Rust) |
 
+L'effetto vetro liquido (`src/lib/liquid.ts`) è scritto per Skyplan; la tecnica (filtro SVG di spostamento
+applicato allo sfondo) si ispira a liquid-glass-react di Max Rovensky (MIT), senza includerne il codice.
+
 `@capgo/capacitor-social-login` è distribuito con licenza Mozilla Public License 2.0 e viene usato senza modifiche;
 il suo codice sorgente è disponibile su https://github.com/Cap-go/capacitor-social-login.
 
