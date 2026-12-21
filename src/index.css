@@ -7,12 +7,13 @@
   --bg: #121214;
   --glass: rgb(28 28 30 / 0.72);
   --glass-strong: rgb(28 28 30 / 0.92);
-  --liquid-tint: rgb(30 30 32 / 0.58);
+  --liquid-tint: rgb(30 30 34 / 0.5);
   --liquid-tint-strong: rgb(30 30 32 / 0.84);
-  --liquid-tint-card: rgb(34 34 38 / 0.6);
-  --ambient: radial-gradient(60% 45% at 10% 0%, rgb(245 137 46 / 0.26) 0%, rgb(245 137 46 / 0.213) 18%, rgb(245 137 46 / 0.156) 35%, rgb(245 137 46 / 0.099) 50%, rgb(245 137 46 / 0.052) 64%, rgb(245 137 46 / 0.018) 78%, rgb(245 137 46 / 0.0) 100%), radial-gradient(55% 40% at 100% 38%, rgb(70 120 255 / 0.18) 0%, rgb(70 120 255 / 0.148) 18%, rgb(70 120 255 / 0.108) 35%, rgb(70 120 255 / 0.068) 50%, rgb(70 120 255 / 0.036) 64%, rgb(70 120 255 / 0.013) 78%, rgb(70 120 255 / 0.0) 100%), radial-gradient(60% 45% at 15% 95%, rgb(48 200 170 / 0.12) 0%, rgb(48 200 170 / 0.098) 18%, rgb(48 200 170 / 0.072) 35%, rgb(48 200 170 / 0.046) 50%, rgb(48 200 170 / 0.024) 64%, rgb(48 200 170 / 0.008) 78%, rgb(48 200 170 / 0.0) 100%);
+  --liquid-tint-card: rgb(38 38 44 / 0.44);
+  --liquid-glow: rgb(255 255 255 / 0.07);
+  --ambient: radial-gradient(75% 50% at 0% 0%, rgb(255 140 50 / 0.42) 0%, rgb(255 140 50 / 0.344) 18%, rgb(255 140 50 / 0.252) 35%, rgb(255 140 50 / 0.16) 50%, rgb(255 140 50 / 0.084) 64%, rgb(255 140 50 / 0.029) 78%, rgb(255 140 50 / 0.0) 100%), radial-gradient(70% 45% at 100% 32%, rgb(70 130 255 / 0.32) 0%, rgb(70 130 255 / 0.262) 18%, rgb(70 130 255 / 0.192) 35%, rgb(70 130 255 / 0.122) 50%, rgb(70 130 255 / 0.064) 64%, rgb(70 130 255 / 0.022) 78%, rgb(70 130 255 / 0.0) 100%), radial-gradient(60% 40% at 0% 62%, rgb(255 100 160 / 0.2) 0%, rgb(255 100 160 / 0.164) 18%, rgb(255 100 160 / 0.12) 35%, rgb(255 100 160 / 0.076) 50%, rgb(255 100 160 / 0.04) 64%, rgb(255 100 160 / 0.014) 78%, rgb(255 100 160 / 0.0) 100%), radial-gradient(75% 50% at 100% 100%, rgb(30 200 170 / 0.26) 0%, rgb(30 200 170 / 0.213) 18%, rgb(30 200 170 / 0.156) 35%, rgb(30 200 170 / 0.099) 50%, rgb(30 200 170 / 0.052) 64%, rgb(30 200 170 / 0.018) 78%, rgb(30 200 170 / 0.0) 100%);
   --liquid-rim: 255 255 255;
-  --liquid-rim-alpha: 0.55;
+  --liquid-rim-alpha: 0.6;
   --liquid-shadow: 0 10px 34px rgb(0 0 0 / 0.38), 0 1px 2px rgb(0 0 0 / 0.3);
   --surface: #1c1c1e;
   --surface-2: rgb(255 255 255 / 0.08);
@@ -42,13 +43,14 @@
   --bg: #f2f2f7;
   --glass: rgb(255 255 255 / 0.72);
   --glass-strong: rgb(255 255 255 / 0.92);
-  --liquid-tint: rgb(255 255 255 / 0.62);
+  --liquid-tint: rgb(255 255 255 / 0.5);
   --liquid-tint-strong: rgb(255 255 255 / 0.86);
-  --liquid-tint-card: rgb(255 255 255 / 0.62);
-  --ambient: radial-gradient(60% 45% at 10% 0%, rgb(255 160 80 / 0.35) 0%, rgb(255 160 80 / 0.287) 18%, rgb(255 160 80 / 0.21) 35%, rgb(255 160 80 / 0.133) 50%, rgb(255 160 80 / 0.07) 64%, rgb(255 160 80 / 0.025) 78%, rgb(255 160 80 / 0.0) 100%), radial-gradient(55% 40% at 100% 38%, rgb(90 140 255 / 0.22) 0%, rgb(90 140 255 / 0.18) 18%, rgb(90 140 255 / 0.132) 35%, rgb(90 140 255 / 0.084) 50%, rgb(90 140 255 / 0.044) 64%, rgb(90 140 255 / 0.015) 78%, rgb(90 140 255 / 0.0) 100%), radial-gradient(60% 45% at 15% 95%, rgb(60 200 170 / 0.18) 0%, rgb(60 200 170 / 0.148) 18%, rgb(60 200 170 / 0.108) 35%, rgb(60 200 170 / 0.068) 50%, rgb(60 200 170 / 0.036) 64%, rgb(60 200 170 / 0.013) 78%, rgb(60 200 170 / 0.0) 100%);
+  --liquid-tint-card: rgb(255 255 255 / 0.46);
+  --liquid-glow: rgb(255 255 255 / 0.7);
+  --ambient: radial-gradient(75% 50% at 0% 0%, rgb(255 140 50 / 0.62) 0%, rgb(255 140 50 / 0.508) 18%, rgb(255 140 50 / 0.372) 35%, rgb(255 140 50 / 0.236) 50%, rgb(255 140 50 / 0.124) 64%, rgb(255 140 50 / 0.043) 78%, rgb(255 140 50 / 0.0) 100%), radial-gradient(70% 45% at 100% 32%, rgb(70 130 255 / 0.46) 0%, rgb(70 130 255 / 0.377) 18%, rgb(70 130 255 / 0.276) 35%, rgb(70 130 255 / 0.175) 50%, rgb(70 130 255 / 0.092) 64%, rgb(70 130 255 / 0.032) 78%, rgb(70 130 255 / 0.0) 100%), radial-gradient(60% 40% at 0% 62%, rgb(255 100 160 / 0.3) 0%, rgb(255 100 160 / 0.246) 18%, rgb(255 100 160 / 0.18) 35%, rgb(255 100 160 / 0.114) 50%, rgb(255 100 160 / 0.06) 64%, rgb(255 100 160 / 0.021) 78%, rgb(255 100 160 / 0.0) 100%), radial-gradient(75% 50% at 100% 100%, rgb(30 200 170 / 0.42) 0%, rgb(30 200 170 / 0.344) 18%, rgb(30 200 170 / 0.252) 35%, rgb(30 200 170 / 0.16) 50%, rgb(30 200 170 / 0.084) 64%, rgb(30 200 170 / 0.029) 78%, rgb(30 200 170 / 0.0) 100%);
   --liquid-rim: 255 255 255;
   --liquid-rim-alpha: 0.95;
-  --liquid-shadow: 0 10px 34px rgb(0 0 0 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.1);
+  --liquid-shadow: 0 8px 30px rgb(40 30 80 / 0.12), 0 1px 3px rgb(0 0 0 / 0.06), 0 0 0 0.5px rgb(0 0 0 / 0.08);
   --surface: #ffffff;
   --surface-2: rgb(0 0 0 / 0.045);
   --surface-3: rgb(0 0 0 / 0.09);
@@ -138,7 +140,7 @@
 
 /* ---------- Vetro liquido (Liquid Glass) ----------
    Per i livelli che galleggiano: barra delle sezioni, finestre, avvisi, pulsanti rotondi.
-   ::before = lo sfondo sfocato, colorato e piegato ai bordi dal filtro SVG #liquid-glass (LiquidFilter.tsx);
+   ::before = lo sfondo sfocato e colorato, con bagliore interno, piegato ai bordi dal filtro di src/lib/liquid.ts;
    ::after  = il bordo di luce che riflette come il vetro.
    Il filtro di rifrazione si accende solo nei motori Chromium (classe html.liquid-ok), gli altri vedono
    il vetro sfocato senza rifrazione. Sta nel layer components, così le classi di Tailwind possono sovrascriverlo. */
@@ -164,17 +166,26 @@
     background: var(--liquid-tint);
     -webkit-backdrop-filter: blur(16px) saturate(180%);
     backdrop-filter: blur(16px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 rgb(var(--liquid-rim) / calc(var(--liquid-rim-alpha) * 0.6)),
+      inset 0 0 22px var(--liquid-glow),
+      inset 0 -10px 18px -12px rgb(var(--liquid-rim) / 0.12);
     pointer-events: none;
   }
   /* Schede: vetro più coprente per leggere bene i testi lunghi */
   .liquid-card::before {
     background: var(--liquid-tint-card);
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
-    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(200%);
+    backdrop-filter: blur(20px) saturate(200%);
   }
   /* Avvisi: il colore lo dà l'elemento, il vetro aggiunge solo sfocatura */
   .liquid-clear::before {
     background: transparent;
+  }
+  /* Sui vetri colorati il bagliore resta leggero, per non sbiadire il colore */
+  .liquid-tinted,
+  .liquid-clear {
+    --liquid-glow: rgb(255 255 255 / 0.16);
   }
   /* Pulsanti principali: vetro arancione */
   .liquid-tinted::before {
@@ -197,13 +208,14 @@
     inset: 0;
     z-index: 2;
     border-radius: inherit;
-    padding: 1.5px;
+    padding: 1.25px;
     background: linear-gradient(
       135deg,
-      rgb(var(--liquid-rim) / 0) 0%,
-      rgb(var(--liquid-rim) / calc(var(--liquid-rim-alpha) * 0.45)) 30%,
-      rgb(var(--liquid-rim) / var(--liquid-rim-alpha)) 66%,
-      rgb(var(--liquid-rim) / 0.05) 100%
+      rgb(var(--liquid-rim) / var(--liquid-rim-alpha)) 0%,
+      rgb(var(--liquid-rim) / calc(var(--liquid-rim-alpha) * 0.25)) 28%,
+      rgb(var(--liquid-rim) / calc(var(--liquid-rim-alpha) * 0.08)) 50%,
+      rgb(var(--liquid-rim) / calc(var(--liquid-rim-alpha) * 0.25)) 72%,
+      rgb(var(--liquid-rim) / calc(var(--liquid-rim-alpha) * 0.8)) 100%
     );
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
